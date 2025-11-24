@@ -1,0 +1,120 @@
+% Exam God Cheatsheet LaTeX Template
+% Dual-layer rendering: JSON → Jinja2 → XeLaTeX → PDF
+
+\documentclass[10pt,a4paper]{article}
+
+% Packages
+\usepackage[landscape,margin=0.5cm]{geometry}
+\usepackage{multicol}
+\usepackage{xeCJK}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{titlesec}
+
+% Tight spacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1pt}
+\setlength{\columnsep}{0.3cm}
+
+% Font configuration
+{% if config.font_size == 'small' %}
+\setmainfont{Arial}
+\setCJKmainfont{STSong}
+\small
+{% elif config.font_size == 'medium' %}
+\setmainfont{Arial}
+\setCJKmainfont{STSong}
+\normalsize
+{% else %}
+\setmainfont{Arial}
+\setCJKmainfont{STSong}
+\large
+{% endif %}
+
+% Code listing style
+\lstset{
+    basicstyle=\ttfamily\tiny,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    xleftmargin=0.5cm
+}
+
+% Title formatting
+\titleformat{\section}{\bf\large}{}{0em}{}
+\titlespacing{\section}{0pt}{2pt}{1pt}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE\bf {{ title }}}
+\end{center}
+
+\begin{multicols}{ {{config.layout_columns}} }
+
+{% for block in blocks %}
+{% if not block.is_flagged_for_deletion %}
+
+% Block: {{ block.title or 'Untitled' }}
+{% if block.title %}
+\section*{ {{ block.title | latex_escape }} }
+{% endif %}
+
+{% if block.type == 'text' %}
+{{ block.content_markdown | latex_escape }}
+
+{% elif block.type == 'code' %}
+\begin{lstlisting}[language={{ block.code_language or 'text' }}]
+{{ block.code_content }}
+\end{lstlisting}
+
+{% elif block.type == 'table' %}
+\begin{center}
+\begin{tabular}{|{% for h in block.table_headers %}c|{% endfor %}}
+\hline
+{% for header in block.table_headers %}{{ header | latex_escape }}{% if not loop.last %} & {% endif %}{% endfor %} \\
+\hline
+{% for row in block.table_rows %}
+{% for cell in row %}{{ cell | latex_escape }}{% if not loop.last %} & {% endif %}{% endfor %} \\
+{% endfor %}
+\hline
+\end{tabular}
+\end{center}
+
+{% elif block.type == 'equation' %}
+\[
+{{ block.latex_equation }}
+\]
+
+{% elif block.type == 'list' %}
+\begin{itemize}
+{% for item in block.list_items %}
+\item {{ item | latex_escape }}
+{% endfor %}
+\end{itemize}
+
+{% endif %}
+
+\vspace{0.2cm}
+{% endif %}
+{% endfor %}
+
+\end{multicols}
+
+% Abbreviation Legend
+{% if abbreviation_map %}
+\vspace{0.3cm}
+\hrule
+\vspace{0.1cm}
+{\bf Abbreviations:}
+{% for full, abbr in abbreviation_map.items() %}
+{{ abbr }} = {{ full | latex_escape }}{% if not loop.last %}; {% endif %}
+{% endfor %}
+{% endif %}
+
+\end{document}
