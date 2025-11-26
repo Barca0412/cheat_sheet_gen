@@ -1,7 +1,6 @@
 'use client';
 
 import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { Trash2, GripVertical } from 'lucide-react';
 import type { ContentBlock } from '@/types';
 import ReactMarkdown from 'react-markdown';
@@ -29,13 +28,22 @@ export function SortableBlock({ block, fontSize, onDelete, isDragOverlay = false
     isDragging,
   } = useSortable({ id: block.id });
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
+  // Use only translate (no scale/rotate) to prevent text distortion
+  const translateStyle = transform 
+    ? `translate3d(${Math.round(transform.x)}px, ${Math.round(transform.y)}px, 0)`
+    : undefined;
+
+  const style: React.CSSProperties = {
+    transform: translateStyle,
+    // Disable transition to prevent distortion during reorder
+    transition: undefined,
     opacity: isDragging ? 0.3 : 1,
-    breakInside: 'avoid' as const,
-    pageBreakInside: 'avoid' as const,
+    breakInside: 'avoid',
+    pageBreakInside: 'avoid',
     marginBottom: '0.5rem',
+    // GPU acceleration for smoother rendering
+    willChange: transform ? 'transform' : undefined,
+    backfaceVisibility: 'hidden',
   };
 
   const overlayStyle = isDragOverlay ? {
