@@ -143,17 +143,36 @@ def render_latex(project: CheatsheetProject) -> str:
     return template.render(**context)
 
 
+# Common XeLaTeX installation paths
+XELATEX_PATHS = [
+    'xelatex',  # In PATH
+    '/Library/TeX/texbin/xelatex',  # macOS MacTeX
+    '/usr/local/texlive/2024/bin/universal-darwin/xelatex',  # macOS TeX Live
+    '/usr/local/texlive/2023/bin/universal-darwin/xelatex',
+    '/usr/bin/xelatex',  # Linux
+    '/usr/local/bin/xelatex',
+]
+
+
+def find_xelatex() -> Optional[str]:
+    """Find XeLaTeX executable path."""
+    for path in XELATEX_PATHS:
+        try:
+            result = subprocess.run(
+                [path, '--version'],
+                capture_output=True,
+                timeout=5
+            )
+            if result.returncode == 0:
+                return path
+        except (subprocess.TimeoutExpired, FileNotFoundError, PermissionError):
+            continue
+    return None
+
+
 def check_xelatex_available() -> bool:
     """Check if XeLaTeX is available on the system."""
-    try:
-        result = subprocess.run(
-            ['xelatex', '--version'],
-            capture_output=True,
-            timeout=5
-        )
-        return result.returncode == 0
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return False
+    return find_xelatex() is not None
 
 
 def compile_pdf(
@@ -173,7 +192,8 @@ def compile_pdf(
     Raises:
         RuntimeError: If XeLaTeX is not available or compilation fails
     """
-    if not check_xelatex_available():
+    xelatex_path = find_xelatex()
+    if not xelatex_path:
         raise RuntimeError(
             "XeLaTeX is not installed or not in PATH. "
             "Please install TeX Live: brew install --cask mactex (macOS) "
@@ -193,7 +213,7 @@ def compile_pdf(
         for run in range(2):
             result = subprocess.run(
                 [
-                    'xelatex',
+                    xelatex_path,
                     '-interaction=nonstopmode',
                     '-output-directory=' + tmpdir,
                     str(tex_path)
