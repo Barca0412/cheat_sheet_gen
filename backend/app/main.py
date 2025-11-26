@@ -16,9 +16,10 @@ from app.core.renderer import compile_pdf, render_preview_latex, check_xelatex_a
 
 load_dotenv()
 
-# Built-in API key for demo access
-BUILTIN_API_KEY = os.getenv("BUILTIN_OPENAI_API_KEY", "")
-BUILTIN_BASE_URL = os.getenv("BUILTIN_OPENAI_BASE_URL", "https://api.openai.com/v1")
+# Built-in API for demo access (Doubao)
+BUILTIN_API_KEY = os.getenv("BUILTIN_API_KEY", os.getenv("ARK_API_KEY", ""))
+BUILTIN_BASE_URL = os.getenv("BUILTIN_BASE_URL", os.getenv("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3"))
+BUILTIN_MODEL_NAME = os.getenv("BUILTIN_MODEL_NAME", os.getenv("ARK_MODEL_NAME", "doubao-seed-1-6-251015"))
 
 app = FastAPI(
     title="Exam God Cheatsheet API",
@@ -201,18 +202,19 @@ async def parse_multi_pdfs(
     if x_use_builtin_key == 'true' and BUILTIN_API_KEY:
         api_base_url = BUILTIN_BASE_URL
         api_key = BUILTIN_API_KEY
-        print("🔑 Using built-in API key")
+        model_name = BUILTIN_MODEL_NAME  # Use built-in model for demo
+        print(f"🔑 Using built-in API (Doubao): {model_name}")
     elif x_openai_api_key:
         api_base_url = x_openai_base_url or "https://api.openai.com/v1"
         api_key = x_openai_api_key
-        print(f"🔑 Using custom API key with base URL: {api_base_url}")
+        model_name = x_model_name or "gpt-4o-mini"
+        print(f"🔑 Using custom API: {api_base_url}, model: {model_name}")
     else:
         # Fall back to environment variables
-        api_base_url = os.getenv("ARK_BASE_URL", "https://api.openai.com/v1")
+        api_base_url = os.getenv("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3")
         api_key = os.getenv("ARK_API_KEY", "")
-        print("🔑 Using environment API key")
-    
-    model_name = x_model_name or os.getenv("ARK_MODEL_NAME", "gpt-4o-mini")
+        model_name = os.getenv("ARK_MODEL_NAME", "doubao-seed-1-6-251015")
+        print(f"🔑 Using environment API: {model_name}")
     
     if not api_key:
         raise HTTPException(
