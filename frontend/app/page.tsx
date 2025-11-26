@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import UploadZone from '@/components/UploadZone';
-import BlockStream from '@/components/BlockStream';
+import A4Preview from '@/components/A4Preview';
 import GlobalControls from '@/components/GlobalControls';
 import OverflowAlert from '@/components/OverflowAlert';
 import { cheatsheetApi } from '@/lib/api';
@@ -252,44 +252,20 @@ export default function Home() {
         </div>
       )}
 
-      {/* Main content area */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left: PDF Viewer (placeholder for now) */}
-        <div className="w-1/2 bg-gray-200 border-r overflow-y-auto">
-          <div className="h-full flex items-center justify-center text-gray-500">
-            <div className="text-center">
-              <p className="text-lg font-medium mb-2">PDF Viewer</p>
-              <p className="text-sm">Will be implemented with react-pdf</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Block Editor */}
-        <div className="w-1/2 bg-white overflow-y-auto">
-          {project && (
-            <BlockStream
-              blocks={project.blocks}
-              onBlockDelete={handleBlockDelete}
-            />
-          )}
-        </div>
+      {/* Main content area - A4 Preview */}
+      <div className="flex-1 overflow-hidden">
+        {project && (
+          <A4Preview
+            blocks={project.blocks}
+            columns={project.config.layout_columns}
+            fontSize={project.config.font_size}
+            onBlockDelete={handleBlockDelete}
+            abbreviations={project.abbreviation_map}
+          />
+        )}
       </div>
 
-      {/* Abbreviations Footer */}
-      {project && Object.keys(project.abbreviation_map).length > 0 && (
-        <div className="border-t bg-gray-50 py-3 px-6">
-          <div className="container mx-auto">
-            <div className="text-sm">
-              <span className="font-semibold text-gray-700">Abbreviations: </span>
-              <span className="text-gray-600">
-                {Object.entries(project.abbreviation_map)
-                  .map(([full, abbr]) => `${abbr} = ${full}`)
-                  .join(' • ')}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
+
     </div>
   );
 }
