@@ -57,8 +57,8 @@ const GearIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-// Sun/Leaf hybrid icon
-const SolarIcon = ({ className }: { className?: string }) => (
+// Sun icon
+const SunIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
     <circle cx="12" cy="12" r="5" />
     <path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" 
@@ -94,12 +94,10 @@ export default function AgentProcessingLog({
     ]);
   };
 
-  // Auto-scroll to bottom
   useEffect(() => {
     logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [logs]);
 
-  // Initial logs
   useEffect(() => {
     if (stage === 'uploading') {
       addLog('Initializing Knowledge Engine...', 'action');
@@ -107,7 +105,6 @@ export default function AgentProcessingLog({
     }
   }, []);
 
-  // Stage-based log additions
   useEffect(() => {
     if (stage === 'extracting') {
       addLog('Upload complete', 'success');
@@ -132,7 +129,6 @@ export default function AgentProcessingLog({
     }
   }, [stage]);
 
-  // Thinking messages during analyzing stage
   useEffect(() => {
     if (stage === 'analyzing') {
       const interval = setInterval(() => {
@@ -168,29 +164,28 @@ export default function AgentProcessingLog({
       case 'action':
         return <ArrowMarker />;
       default:
-        return <span className="text-[var(--sp-sage)] mr-2">::</span>;
+        return <span className="text-[var(--sp-light)] mr-2">::</span>;
     }
   };
 
   return (
-    <div className="fixed inset-0 solarpunk-bg flex items-center justify-center z-50 p-4">
-      <div className="w-full max-w-2xl relative">
-        {/* Main Container with staggered animation */}
+    <div className="fixed inset-0 solarpunk-bg flex items-center justify-center z-50 p-6">
+      <div className="w-full max-w-3xl relative">
+        {/* Header */}
         <div className="stagger-1">
-          {/* Header */}
-          <div className="flex items-center gap-4 mb-6">
-            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[var(--sp-brass)] to-[var(--sp-copper)] flex items-center justify-center shadow-lg">
-              <SolarIcon className="w-8 h-8 text-[var(--sp-cream)]" />
+          <div className="flex items-center gap-4 mb-8">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[var(--sp-brass)] to-[var(--sp-copper)] flex items-center justify-center shadow-lg shadow-indigo-500/30">
+              <SunIcon className="w-9 h-9 text-white" />
             </div>
             <div>
               <h2 
-                className="text-2xl font-bold text-[var(--sp-cream)]"
+                className="text-3xl font-bold text-white"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 Exam God Agent
               </h2>
               <p 
-                className="text-[var(--sp-sage)] text-sm"
+                className="text-[var(--sp-cream-dark)] text-base"
                 style={{ fontFamily: 'var(--font-tech)' }}
               >
                 Synthesizing knowledge from your materials...
@@ -200,24 +195,23 @@ export default function AgentProcessingLog({
         </div>
 
         {/* Progress Section */}
-        <div className="stagger-2 mb-6">
-          <div className="flex items-center justify-between mb-2">
+        <div className="stagger-2 mb-8">
+          <div className="flex items-center justify-between mb-3">
             <span 
-              className="text-[var(--sp-cream)] flex items-center gap-2"
+              className="text-white flex items-center gap-2 text-lg"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
-              <GearIcon className={`w-4 h-4 text-[var(--sp-brass)] ${stage === 'analyzing' ? 'gear-spin' : ''}`} />
+              <GearIcon className={`w-5 h-5 text-[var(--sp-brass)] ${stage === 'analyzing' ? 'gear-spin' : ''}`} />
               {stageLabels[stage]}
             </span>
             <span 
-              className="text-[var(--sp-brass-light)]"
+              className="text-[var(--sp-brass-light)] text-lg font-medium"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
               {Math.round(progress)}%
             </span>
           </div>
-          {/* Progress Bar Container */}
-          <div className="h-3 bg-[var(--sp-moss-deep)] rounded-full overflow-hidden border border-[var(--sp-brass)]/30">
+          <div className="h-4 bg-[var(--sp-deep)] rounded-full overflow-hidden border border-[var(--sp-brass)]/30">
             <div
               className="h-full progress-glow rounded-full transition-all duration-500"
               style={{ width: `${progress}%` }}
@@ -225,10 +219,9 @@ export default function AgentProcessingLog({
           </div>
         </div>
 
-        {/* Terminal/Log Window */}
+        {/* Terminal/Log Window - LARGER */}
         <div className="stagger-3 relative">
-          {/* Brass Frame */}
-          <div className="brass-frame relative overflow-hidden rounded-lg">
+          <div className="brass-frame relative overflow-hidden">
             {/* Ornamental Corners */}
             <div className="brass-corner brass-corner-tl" />
             <div className="brass-corner brass-corner-tr" />
@@ -237,28 +230,28 @@ export default function AgentProcessingLog({
 
             {/* Terminal Header */}
             <div 
-              className="flex items-center gap-3 px-4 py-2 border-b border-[var(--sp-brass)]/30"
+              className="flex items-center gap-3 px-5 py-3 border-b border-[var(--sp-brass)]/30"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
-              <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 rounded-full bg-[var(--sp-terracotta)]" />
-                <div className="w-2 h-2 rounded-full bg-[var(--sp-brass)]" />
-                <div className="w-2 h-2 rounded-full bg-[var(--sp-chartreuse)]" />
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-red-400" />
+                <div className="w-3 h-3 rounded-full bg-[var(--sp-brass)]" />
+                <div className="w-3 h-3 rounded-full bg-[var(--sp-chartreuse)]" />
               </div>
-              <span className="text-xs text-[var(--sp-sage)]">knowledge_engine.log</span>
+              <span className="text-sm text-[var(--sp-cream-dark)]">knowledge_engine.log</span>
             </div>
 
-            {/* Log Content */}
+            {/* Log Content - MUCH LARGER */}
             <div 
-              className="h-64 overflow-y-auto p-4 solarpunk-scroll"
+              className="h-80 overflow-y-auto p-5 solarpunk-scroll"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
               {logs.map((log) => (
                 <div
                   key={log.id}
-                  className={`flex items-start gap-1 mb-1.5 text-sm log-entry ${getLogStyle(log.type)}`}
+                  className={`flex items-start gap-2 mb-2 text-base log-entry ${getLogStyle(log.type)}`}
                 >
-                  <span className="opacity-40 text-[var(--sp-sage)] w-16 flex-shrink-0">
+                  <span className="opacity-50 text-[var(--sp-light)] w-20 flex-shrink-0 text-sm">
                     {log.timestamp.toLocaleTimeString('en-US', {
                       hour12: false,
                       hour: '2-digit',
@@ -275,15 +268,15 @@ export default function AgentProcessingLog({
           </div>
         </div>
 
-        {/* Footer - File List */}
+        {/* Footer */}
         <div 
-          className="stagger-4 mt-4 text-sm text-[var(--sp-sage)]"
+          className="stagger-4 mt-6 text-base text-[var(--sp-cream-dark)]"
           style={{ fontFamily: 'var(--font-tech)' }}
         >
-          <span className="text-[var(--sp-brass)]">Sources:</span>{' '}
+          <span className="text-[var(--sp-brass-light)]">Sources:</span>{' '}
           {fileNames.slice(0, 3).join(', ')}
           {fileNames.length > 3 && (
-            <span className="text-[var(--sp-copper)]"> +{fileNames.length - 3} more</span>
+            <span className="text-[var(--sp-brass)]"> +{fileNames.length - 3} more</span>
           )}
         </div>
       </div>

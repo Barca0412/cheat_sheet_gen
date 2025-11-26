@@ -6,23 +6,23 @@
   --background: #ffffff;
   --foreground: #171717;
   
-  /* Solarpunk Palette */
-  --sp-moss-deep: #1a2f23;
-  --sp-moss: #2d4a3e;
-  --sp-forest: #1e3a2f;
-  --sp-sage: #4a6b5d;
-  --sp-cream: #f5f0e6;
-  --sp-cream-dark: #e8dfd0;
-  --sp-terracotta: #c4795a;
-  --sp-brass: #b8860b;
-  --sp-brass-light: #d4a853;
-  --sp-copper: #b87333;
-  --sp-copper-dark: #8b5a2b;
-  --sp-gold: #ffd700;
-  --sp-gold-glow: #ffbf00;
-  --sp-amber: #ffbf00;
-  --sp-chartreuse: #c5e946;
-  --sp-sepia: #3d2b1f;
+  /* Blue Solarpunk Palette - harmonized with upload page */
+  --sp-deep: #1a2535;
+  --sp-dark: #1e3a5f;
+  --sp-mid: #2d4a6e;
+  --sp-light: #4a6b8d;
+  --sp-cream: #f0f4f8;
+  --sp-cream-dark: #d0dce8;
+  --sp-accent: #6366f1;
+  --sp-brass: #818cf8;
+  --sp-brass-light: #a5b4fc;
+  --sp-copper: #4f46e5;
+  --sp-copper-dark: #3730a3;
+  --sp-gold: #60a5fa;
+  --sp-gold-glow: #3b82f6;
+  --sp-amber: #38bdf8;
+  --sp-chartreuse: #34d399;
+  --sp-sepia: #1e293b;
   
   /* Fonts */
   --font-display: var(--font-crimson), 'Crimson Pro', Georgia, serif;
@@ -42,10 +42,12 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Solarpunk Processing Page */
+/* Processing Page Background */
 .solarpunk-bg {
-  background: 
-    linear-gradient(135deg, var(--sp-moss-deep) 0%, var(--sp-forest) 50%, var(--sp-moss) 100%);
+  background: linear-gradient(135deg, #1e3a5f 0%, #2d4a6e 50%, #3b5998 100%);
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
   position: relative;
 }
 
@@ -53,21 +55,21 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 5 L35 15 L30 10 L25 15 Z' fill='%23b8860b' fill-opacity='0.03'/%3E%3Ccircle cx='30' cy='30' r='8' stroke='%23b8860b' stroke-opacity='0.04' fill='none' stroke-width='0.5'/%3E%3Cpath d='M10 30 Q20 25 30 30 Q40 35 50 30' stroke='%23c5e946' stroke-opacity='0.03' fill='none' stroke-width='0.5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='8' stroke='%236366f1' stroke-opacity='0.08' fill='none' stroke-width='0.5'/%3E%3Cpath d='M10 30 Q20 25 30 30 Q40 35 50 30' stroke='%2360a5fa' stroke-opacity='0.06' fill='none' stroke-width='0.5'/%3E%3C/svg%3E");
   background-size: 60px 60px;
   opacity: 0.8;
   pointer-events: none;
 }
 
-/* Brass Frame */
+/* Frame */
 .brass-frame {
   border: 2px solid var(--sp-brass);
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: 
-    inset 0 0 20px rgba(184, 134, 11, 0.1),
-    0 0 30px rgba(184, 134, 11, 0.15),
-    0 4px 20px rgba(0, 0, 0, 0.3);
-  background: linear-gradient(145deg, rgba(30, 58, 47, 0.95), rgba(26, 47, 35, 0.98));
+    inset 0 0 30px rgba(99, 102, 241, 0.1),
+    0 0 40px rgba(99, 102, 241, 0.2),
+    0 8px 32px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(145deg, rgba(30, 58, 95, 0.95), rgba(26, 37, 53, 0.98));
 }
 
 .brass-frame::before {
@@ -77,7 +79,7 @@ body {
   left: 10%;
   right: 10%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--sp-gold-glow), transparent);
+  background: linear-gradient(90deg, transparent, var(--sp-brass-light), transparent);
 }
 
 /* Ornamental corners */
@@ -96,17 +98,17 @@ body {
 
 /* Glowing Progress Bar */
 .progress-glow {
-  background: linear-gradient(90deg, var(--sp-brass), var(--sp-gold-glow), var(--sp-chartreuse));
+  background: linear-gradient(90deg, var(--sp-copper), var(--sp-brass), var(--sp-brass-light));
   box-shadow: 
-    0 0 10px var(--sp-gold-glow),
-    0 0 20px rgba(255, 191, 0, 0.4),
+    0 0 10px var(--sp-brass),
+    0 0 20px rgba(99, 102, 241, 0.4),
     inset 0 1px 2px rgba(255, 255, 255, 0.3);
   animation: pulse-glow 2s ease-in-out infinite;
 }
 
 @keyframes pulse-glow {
-  0%, 100% { opacity: 1; box-shadow: 0 0 10px var(--sp-gold-glow), 0 0 20px rgba(255, 191, 0, 0.4); }
-  50% { opacity: 0.85; box-shadow: 0 0 15px var(--sp-gold-glow), 0 0 30px rgba(255, 191, 0, 0.6); }
+  0%, 100% { opacity: 1; box-shadow: 0 0 10px var(--sp-brass), 0 0 20px rgba(99, 102, 241, 0.4); }
+  50% { opacity: 0.85; box-shadow: 0 0 15px var(--sp-brass), 0 0 30px rgba(99, 102, 241, 0.6); }
 }
 
 /* Log entry animation */
@@ -152,18 +154,18 @@ body {
   animation: gear-spin 4s linear infinite;
 }
 
-/* Solarpunk scrollbar */
+/* Custom scrollbar for processing log */
 .solarpunk-scroll::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
 }
 
 .solarpunk-scroll::-webkit-scrollbar-track {
-  background: var(--sp-moss-deep);
+  background: var(--sp-deep);
 }
 
 .solarpunk-scroll::-webkit-scrollbar-thumb {
   background: var(--sp-brass);
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .solarpunk-scroll::-webkit-scrollbar-thumb:hover {
