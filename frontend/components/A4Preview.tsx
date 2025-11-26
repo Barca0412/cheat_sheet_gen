@@ -120,7 +120,12 @@ export default function A4Preview({
     return (
       <div
         key={block.id}
-        className="block-item mb-2 break-inside-avoid relative group"
+        className="relative group"
+        style={{
+          breakInside: 'avoid',
+          pageBreakInside: 'avoid',
+          marginBottom: '0.5rem',
+        }}
         onMouseEnter={() => setHoveredBlock(block.id)}
         onMouseLeave={() => setHoveredBlock(null)}
       >
@@ -146,31 +151,35 @@ export default function A4Preview({
     );
   };
 
-  const columnClass = {
-    2: 'columns-2',
-    3: 'columns-3',
-    4: 'columns-4',
-  }[columns];
-
   const renderPage = (pageIndex: number, showBlocks: boolean) => (
     <div 
-      className="a4-page bg-white shadow-lg flex flex-col border border-gray-300"
+      className="a4-page bg-white shadow-lg border border-gray-300"
       style={{
         width: '210mm',
-        minHeight: '297mm',
+        height: '297mm',
         transformOrigin: 'top center',
         transform: `scale(${scale})`,
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
       {/* Page label */}
-      <div className="text-center py-1 border-b border-gray-200 bg-gray-50">
+      <div className="text-center py-1 border-b border-gray-200 bg-gray-50 flex-shrink-0">
         <span className="text-[10px] text-gray-500 font-medium">
           {pageIndex === 0 ? 'FRONT' : 'BACK'}
         </span>
       </div>
       
-      {/* Page content with columns */}
-      <div className={`flex-1 p-4 ${columnClass} gap-4 overflow-hidden`}>
+      {/* Page content with CSS multi-column layout */}
+      <div 
+        className="p-4 overflow-hidden"
+        style={{
+          flex: 1,
+          columnCount: columns,
+          columnGap: '1rem',
+          columnFill: 'auto', // Fill columns sequentially (top-to-bottom first)
+        }}
+      >
         {showBlocks ? (
           blocks.map(renderBlock)
         ) : (
@@ -182,7 +191,7 @@ export default function A4Preview({
 
       {/* Abbreviations footer */}
       {pageIndex === 0 && Object.keys(abbreviations).length > 0 && (
-        <div className="border-t border-gray-300 px-4 py-2 bg-gray-50 mt-auto">
+        <div className="border-t border-gray-300 px-4 py-2 bg-gray-50 flex-shrink-0">
           <span className={`${fontSizeClasses[fontSize]} text-gray-600`}>
             <strong>Abbr:</strong>{' '}
             {Object.entries(abbreviations)
