@@ -145,9 +145,9 @@ export default function AgentProcessingLog({
   const getLogStyle = (type: LogEntry['type']) => {
     switch (type) {
       case 'success':
-        return 'text-[var(--sp-chartreuse)]';
+        return 'text-[var(--sp-sage)]';
       case 'thinking':
-        return 'text-[var(--sp-cream-dark)] italic';
+        return 'text-[var(--sp-cream-dark)] italic opacity-80';
       case 'action':
         return 'text-[var(--sp-brass-light)]';
       default:
@@ -158,9 +158,9 @@ export default function AgentProcessingLog({
   const getLogPrefix = (type: LogEntry['type']) => {
     switch (type) {
       case 'success':
-        return <span className="text-[var(--sp-chartreuse)] mr-2">++</span>;
+        return <span className="text-[var(--sp-sage)] mr-2">++</span>;
       case 'thinking':
-        return <GearIcon className="inline w-3 h-3 mr-2 text-[var(--sp-brass)] gear-spin" />;
+        return <GearIcon className="inline w-3 h-3 mr-2 text-[var(--sp-gold-muted)] gear-spin" />;
       case 'action':
         return <ArrowMarker />;
       default:
@@ -174,18 +174,18 @@ export default function AgentProcessingLog({
         {/* Header */}
         <div className="stagger-1">
           <div className="flex items-center gap-4 mb-8">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[var(--sp-brass)] to-[var(--sp-copper)] flex items-center justify-center shadow-lg shadow-indigo-500/30">
-              <SunIcon className="w-9 h-9 text-white" />
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[var(--sp-brass)] to-[var(--sp-copper-dark)] flex items-center justify-center shadow-md">
+              <SunIcon className="w-8 h-8 text-[var(--sp-cream)]" />
             </div>
             <div>
               <h2 
-                className="text-3xl font-bold text-white"
+                className="text-2xl font-semibold text-[var(--sp-cream)]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 Exam God Agent
               </h2>
               <p 
-                className="text-[var(--sp-cream-dark)] text-base"
+                className="text-[var(--sp-light)] text-sm"
                 style={{ fontFamily: 'var(--font-tech)' }}
               >
                 Synthesizing knowledge from your materials...
@@ -195,23 +195,23 @@ export default function AgentProcessingLog({
         </div>
 
         {/* Progress Section */}
-        <div className="stagger-2 mb-8">
-          <div className="flex items-center justify-between mb-3">
+        <div className="stagger-2 mb-6">
+          <div className="flex items-center justify-between mb-2">
             <span 
-              className="text-white flex items-center gap-2 text-lg"
+              className="text-[var(--sp-cream)] flex items-center gap-2"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
-              <GearIcon className={`w-5 h-5 text-[var(--sp-brass)] ${stage === 'analyzing' ? 'gear-spin' : ''}`} />
+              <GearIcon className={`w-4 h-4 text-[var(--sp-gold-muted)] ${stage === 'analyzing' ? 'gear-spin' : ''}`} />
               {stageLabels[stage]}
             </span>
             <span 
-              className="text-[var(--sp-brass-light)] text-lg font-medium"
+              className="text-[var(--sp-brass)] font-medium"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
               {Math.round(progress)}%
             </span>
           </div>
-          <div className="h-4 bg-[var(--sp-deep)] rounded-full overflow-hidden border border-[var(--sp-brass)]/30">
+          <div className="h-2 bg-[var(--sp-deep)] rounded-full overflow-hidden border border-[var(--sp-mid)]/40">
             <div
               className="h-full progress-glow rounded-full transition-all duration-500"
               style={{ width: `${progress}%` }}
@@ -230,15 +230,15 @@ export default function AgentProcessingLog({
 
             {/* Terminal Header */}
             <div 
-              className="flex items-center gap-3 px-5 py-3 border-b border-[var(--sp-brass)]/30"
+              className="flex items-center gap-3 px-4 py-2 border-b border-[var(--sp-mid)]/30 bg-[var(--sp-deep)]/50"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-red-400" />
-                <div className="w-3 h-3 rounded-full bg-[var(--sp-brass)]" />
-                <div className="w-3 h-3 rounded-full bg-[var(--sp-chartreuse)]" />
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-[var(--sp-copper)]" />
+                <div className="w-2.5 h-2.5 rounded-full bg-[var(--sp-gold-muted)]" />
+                <div className="w-2.5 h-2.5 rounded-full bg-[var(--sp-sage)]" />
               </div>
-              <span className="text-sm text-[var(--sp-cream-dark)]">knowledge_engine.log</span>
+              <span className="text-xs text-[var(--sp-light)]">knowledge_engine.log</span>
             </div>
 
             {/* Log Content - MUCH LARGER */}

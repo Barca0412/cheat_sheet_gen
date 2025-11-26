@@ -6,23 +6,23 @@
   --background: #ffffff;
   --foreground: #171717;
   
-  /* Blue Solarpunk Palette - harmonized with upload page */
-  --sp-deep: #1a2535;
-  --sp-dark: #1e3a5f;
-  --sp-mid: #2d4a6e;
-  --sp-light: #4a6b8d;
-  --sp-cream: #f0f4f8;
-  --sp-cream-dark: #d0dce8;
-  --sp-accent: #6366f1;
-  --sp-brass: #818cf8;
-  --sp-brass-light: #a5b4fc;
-  --sp-copper: #4f46e5;
-  --sp-copper-dark: #3730a3;
-  --sp-gold: #60a5fa;
-  --sp-gold-glow: #3b82f6;
-  --sp-amber: #38bdf8;
-  --sp-chartreuse: #34d399;
-  --sp-sepia: #1e293b;
+  /* Solarpunk Palette - muted, organic tones */
+  --sp-deep: #1c2a35;
+  --sp-dark: #263845;
+  --sp-mid: #3a4f5c;
+  --sp-light: #5a7282;
+  --sp-cream: #e8e4dc;
+  --sp-cream-dark: #c4bfb4;
+  --sp-accent: #7a9a8a;
+  --sp-brass: #a89878;
+  --sp-brass-light: #c4b89c;
+  --sp-copper: #8b7355;
+  --sp-copper-dark: #6b5a45;
+  --sp-gold: #b8a070;
+  --sp-gold-muted: #9a8a6a;
+  --sp-teal: #5a7a78;
+  --sp-sage: #7a9a88;
+  --sp-sepia: #2a3640;
   
   /* Fonts */
   --font-display: var(--font-crimson), 'Crimson Pro', Georgia, serif;
@@ -44,7 +44,7 @@ body {
 
 /* Processing Page Background */
 .solarpunk-bg {
-  background: linear-gradient(135deg, #1e3a5f 0%, #2d4a6e 50%, #3b5998 100%);
+  background: linear-gradient(145deg, #1c2a35 0%, #263845 50%, #2f4250 100%);
   min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
@@ -55,31 +55,31 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='8' stroke='%236366f1' stroke-opacity='0.08' fill='none' stroke-width='0.5'/%3E%3Cpath d='M10 30 Q20 25 30 30 Q40 35 50 30' stroke='%2360a5fa' stroke-opacity='0.06' fill='none' stroke-width='0.5'/%3E%3C/svg%3E");
-  background-size: 60px 60px;
-  opacity: 0.8;
+  background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='40' cy='40' r='12' stroke='%23a89878' stroke-opacity='0.06' fill='none' stroke-width='0.5'/%3E%3Cpath d='M15 40 Q30 35 40 40 Q50 45 65 40' stroke='%237a9a88' stroke-opacity='0.04' fill='none' stroke-width='0.5'/%3E%3C/svg%3E");
+  background-size: 80px 80px;
+  opacity: 0.6;
   pointer-events: none;
 }
 
 /* Frame */
 .brass-frame {
-  border: 2px solid var(--sp-brass);
-  border-radius: 12px;
+  border: 1px solid var(--sp-brass);
+  border-radius: 8px;
   box-shadow: 
-    inset 0 0 30px rgba(99, 102, 241, 0.1),
-    0 0 40px rgba(99, 102, 241, 0.2),
-    0 8px 32px rgba(0, 0, 0, 0.3);
-  background: linear-gradient(145deg, rgba(30, 58, 95, 0.95), rgba(26, 37, 53, 0.98));
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 4px 20px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg, rgba(42, 54, 64, 0.97), rgba(28, 42, 53, 0.98));
 }
 
 .brass-frame::before {
   content: '';
   position: absolute;
-  top: -2px;
-  left: 10%;
-  right: 10%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--sp-brass-light), transparent);
+  top: 0;
+  left: 15%;
+  right: 15%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sp-brass), transparent);
+  opacity: 0.4;
 }
 
 /* Ornamental corners */
@@ -96,19 +96,15 @@ body {
 .brass-corner-bl { bottom: -1px; left: -1px; border-width: 0 0 3px 3px; border-radius: 0 0 0 6px; }
 .brass-corner-br { bottom: -1px; right: -1px; border-width: 0 3px 3px 0; border-radius: 0 0 6px 0; }
 
-/* Glowing Progress Bar */
+/* Progress Bar - muted style */
 .progress-glow {
   background: linear-gradient(90deg, var(--sp-copper), var(--sp-brass), var(--sp-brass-light));
-  box-shadow: 
-    0 0 10px var(--sp-brass),
-    0 0 20px rgba(99, 102, 241, 0.4),
-    inset 0 1px 2px rgba(255, 255, 255, 0.3);
-  animation: pulse-glow 2s ease-in-out infinite;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 @keyframes pulse-glow {
-  0%, 100% { opacity: 1; box-shadow: 0 0 10px var(--sp-brass), 0 0 20px rgba(99, 102, 241, 0.4); }
-  50% { opacity: 0.85; box-shadow: 0 0 15px var(--sp-brass), 0 0 30px rgba(99, 102, 241, 0.6); }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
 }
 
 /* Log entry animation */
