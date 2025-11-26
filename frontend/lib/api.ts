@@ -11,7 +11,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 120000, // 2 minutes for LLM processing
+  timeout: 60000, // 1 minute default
   headers: {
     'Content-Type': 'application/json',
   },
@@ -41,6 +41,7 @@ export const cheatsheetApi = {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
+      timeout: 300000, // 5 minutes for large PDFs
     });
 
     return response.data;

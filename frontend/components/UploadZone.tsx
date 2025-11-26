@@ -121,9 +121,12 @@ export default function UploadZone({ onUpload, isLoading }: UploadZoneProps) {
           {isLoading ? (
             <div className="flex flex-col items-center">
               <Loader2 className="w-16 h-16 text-blue-500 animate-spin mb-4" />
-              <p className="text-lg font-medium text-gray-700">Processing PDF...</p>
+              <p className="text-lg font-medium text-gray-700">AI is processing your PDF...</p>
               <p className="text-sm text-gray-500 mt-2">
-                This may take 30-60 seconds
+                This usually takes 1-3 minutes depending on file size
+              </p>
+              <p className="text-xs text-gray-400 mt-1">
+                Please wait, do not refresh the page
               </p>
             </div>
           ) : (
