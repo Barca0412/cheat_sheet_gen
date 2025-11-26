@@ -57,18 +57,11 @@ const GearIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-// Sun icon
-const SunIcon = ({ className }: { className?: string }) => (
+// Sparkle icon
+const SparkleIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
-    <circle cx="12" cy="12" r="5" />
-    <path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" 
-          stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none"/>
+    <path d="M12 2L14.4 8.6L21 9L16 14L17.6 21L12 17.5L6.4 21L8 14L3 9L9.6 8.6L12 2Z" />
   </svg>
-);
-
-// Arrow marker for logs
-const ArrowMarker = () => (
-  <span className="text-[var(--sp-brass-light)] mr-2 font-bold">{'>>'}</span>
 );
 
 export default function AgentProcessingLog({
@@ -145,47 +138,47 @@ export default function AgentProcessingLog({
   const getLogStyle = (type: LogEntry['type']) => {
     switch (type) {
       case 'success':
-        return 'text-[var(--sp-sage)]';
+        return 'text-green-600';
       case 'thinking':
-        return 'text-[var(--sp-cream-dark)] italic opacity-80';
+        return 'text-indigo-500 italic';
       case 'action':
-        return 'text-[var(--sp-brass-light)]';
+        return 'text-blue-600';
       default:
-        return 'text-[var(--sp-cream)]';
+        return 'text-gray-600';
     }
   };
 
   const getLogPrefix = (type: LogEntry['type']) => {
     switch (type) {
       case 'success':
-        return <span className="text-[var(--sp-sage)] mr-2">++</span>;
+        return <span className="text-green-500 mr-2">++</span>;
       case 'thinking':
-        return <GearIcon className="inline w-3 h-3 mr-2 text-[var(--sp-gold-muted)] gear-spin" />;
+        return <GearIcon className="inline w-3 h-3 mr-2 text-indigo-400 gear-spin" />;
       case 'action':
-        return <ArrowMarker />;
+        return <span className="text-blue-500 mr-2 font-medium">{'>>'}</span>;
       default:
-        return <span className="text-[var(--sp-light)] mr-2">::</span>;
+        return <span className="text-gray-400 mr-2">::</span>;
     }
   };
 
   return (
-    <div className="fixed inset-0 solarpunk-bg flex items-center justify-center z-50 p-6">
+    <div className="fixed inset-0 bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center z-50 p-6">
       <div className="w-full max-w-3xl relative">
         {/* Header */}
         <div className="stagger-1">
           <div className="flex items-center gap-4 mb-8">
-            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[var(--sp-brass)] to-[var(--sp-copper-dark)] flex items-center justify-center shadow-md">
-              <SunIcon className="w-8 h-8 text-[var(--sp-cream)]" />
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
+              <SparkleIcon className="w-7 h-7 text-white" />
             </div>
             <div>
               <h2 
-                className="text-2xl font-semibold text-[var(--sp-cream)]"
+                className="text-2xl font-bold text-gray-800"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 Exam God Agent
               </h2>
               <p 
-                className="text-[var(--sp-light)] text-sm"
+                className="text-gray-500 text-sm"
                 style={{ fontFamily: 'var(--font-tech)' }}
               >
                 Synthesizing knowledge from your materials...
@@ -198,60 +191,54 @@ export default function AgentProcessingLog({
         <div className="stagger-2 mb-6">
           <div className="flex items-center justify-between mb-2">
             <span 
-              className="text-[var(--sp-cream)] flex items-center gap-2"
+              className="text-gray-700 flex items-center gap-2"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
-              <GearIcon className={`w-4 h-4 text-[var(--sp-gold-muted)] ${stage === 'analyzing' ? 'gear-spin' : ''}`} />
+              <GearIcon className={`w-4 h-4 text-indigo-500 ${stage === 'analyzing' ? 'gear-spin' : ''}`} />
               {stageLabels[stage]}
             </span>
             <span 
-              className="text-[var(--sp-brass)] font-medium"
+              className="text-indigo-600 font-medium"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
               {Math.round(progress)}%
             </span>
           </div>
-          <div className="h-2 bg-[var(--sp-deep)] rounded-full overflow-hidden border border-[var(--sp-mid)]/40">
+          <div className="h-2 bg-white/60 rounded-full overflow-hidden border border-indigo-200">
             <div
-              className="h-full progress-glow rounded-full transition-all duration-500"
+              className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full transition-all duration-500"
               style={{ width: `${progress}%` }}
             />
           </div>
         </div>
 
-        {/* Terminal/Log Window - LARGER */}
+        {/* Terminal/Log Window */}
         <div className="stagger-3 relative">
-          <div className="brass-frame relative overflow-hidden">
-            {/* Ornamental Corners */}
-            <div className="brass-corner brass-corner-tl" />
-            <div className="brass-corner brass-corner-tr" />
-            <div className="brass-corner brass-corner-bl" />
-            <div className="brass-corner brass-corner-br" />
-
+          <div className="bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden">
             {/* Terminal Header */}
             <div 
-              className="flex items-center gap-3 px-4 py-2 border-b border-[var(--sp-mid)]/30 bg-[var(--sp-deep)]/50"
+              className="flex items-center gap-3 px-4 py-2 border-b border-gray-100 bg-gray-50"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
               <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-[var(--sp-copper)]" />
-                <div className="w-2.5 h-2.5 rounded-full bg-[var(--sp-gold-muted)]" />
-                <div className="w-2.5 h-2.5 rounded-full bg-[var(--sp-sage)]" />
+                <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
+                <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
               </div>
-              <span className="text-xs text-[var(--sp-light)]">knowledge_engine.log</span>
+              <span className="text-xs text-gray-400">knowledge_engine.log</span>
             </div>
 
-            {/* Log Content - MUCH LARGER */}
+            {/* Log Content */}
             <div 
-              className="h-80 overflow-y-auto p-5 solarpunk-scroll"
+              className="h-80 overflow-y-auto p-4 bg-gray-50/50"
               style={{ fontFamily: 'var(--font-tech)' }}
             >
               {logs.map((log) => (
                 <div
                   key={log.id}
-                  className={`flex items-start gap-2 mb-2 text-base log-entry ${getLogStyle(log.type)}`}
+                  className={`flex items-start gap-2 mb-2 text-sm log-entry ${getLogStyle(log.type)}`}
                 >
-                  <span className="opacity-50 text-[var(--sp-light)] w-20 flex-shrink-0 text-sm">
+                  <span className="text-gray-400 w-16 flex-shrink-0 text-xs">
                     {log.timestamp.toLocaleTimeString('en-US', {
                       hour12: false,
                       hour: '2-digit',
@@ -270,13 +257,13 @@ export default function AgentProcessingLog({
 
         {/* Footer */}
         <div 
-          className="stagger-4 mt-6 text-base text-[var(--sp-cream-dark)]"
+          className="stagger-4 mt-6 text-sm text-gray-500"
           style={{ fontFamily: 'var(--font-tech)' }}
         >
-          <span className="text-[var(--sp-brass-light)]">Sources:</span>{' '}
+          <span className="text-gray-600 font-medium">Sources:</span>{' '}
           {fileNames.slice(0, 3).join(', ')}
           {fileNames.length > 3 && (
-            <span className="text-[var(--sp-brass)]"> +{fileNames.length - 3} more</span>
+            <span className="text-indigo-500"> +{fileNames.length - 3} more</span>
           )}
         </div>
       </div>
