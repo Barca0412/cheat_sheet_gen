@@ -68,6 +68,34 @@ export const cheatsheetApi = {
   },
 
   /**
+   * Parse multiple categorized PDFs
+   */
+  async parseMultiPDFs(
+    files: {
+      slides: File[];
+      exams: File[];
+      notes: File[];
+    },
+    concisenessLevel: ConcisenessLevel = 'telegraphic'
+  ): Promise<CheatsheetProject> {
+    const formData = new FormData();
+    
+    files.slides.forEach((f) => formData.append('slides', f));
+    files.exams.forEach((f) => formData.append('exams', f));
+    files.notes.forEach((f) => formData.append('notes', f));
+    formData.append('conciseness_level', concisenessLevel);
+
+    const response = await api.post<CheatsheetProject>('/parse-multi', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      timeout: 600000, // 10 minutes for multiple large files
+    });
+
+    return response.data;
+  },
+
+  /**
    * Analyze overflow and get compression suggestions
    */
   async analyzeOverflow(project: CheatsheetProject): Promise<OverflowAnalysis> {

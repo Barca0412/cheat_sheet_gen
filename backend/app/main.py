@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from typing import Optional, List
@@ -10,7 +10,7 @@ from app.models import (
     CheatsheetProject, ContentBlock, CheatsheetConfig,
     OverflowAnalysisResponse, HeightEstimateResponse, CompressionSuggestionResponse
 )
-from app.core.parser import parse_pdf_to_cheatsheet
+from app.core.parser import parse_pdf_to_cheatsheet, parse_multi_pdfs_to_cheatsheet
 from app.core.overflow import analyze_overflow, apply_compression_action
 from app.core.renderer import compile_pdf, render_preview_latex, check_xelatex_available
 
@@ -157,6 +157,79 @@ async def parse_pdf_mock(
             "User Datagram Protocol": "UDP"
         }
     )
+
+
+@app.post("/parse-multi", response_model=CheatsheetProject)
+async def parse_multi_pdfs(
+    slides: List[UploadFile] = File(default=[]),
+    exams: List[UploadFile] = File(default=[]),
+    notes: List[UploadFile] = File(default=[]),
+    conciseness_level: str = Form(default="telegraphic")
+):
+    """
+    Parse multiple categorized PDF files into a single CheatsheetProject.
+    
+    Args:
+        slides: Course slides/PPTs (PDF format)
+        exams: Past exam papers (marked high priority)
+        notes: Personal notes/summaries
+        conciseness_level: 'verbose' or 'telegraphic'
+    
+    Returns:
+        CheatsheetProject with AI-structured knowledge blocks
+    """
+    # Validate conciseness level
+    if conciseness_level not in ["verbose", "telegraphic"]:
+        raise HTTPException(
+            status_code=400,
+            detail="conciseness_level must be 'verbose' or 'telegraphic'"
+        )
+    
+    # Collect all valid PDF files
+    slides_data = []
+    exams_data = []
+    notes_data = []
+    
+    async def read_pdf_files(files: List[UploadFile], category: str) -> List[tuple]:
+        result = []
+        for f in files:
+            if f.filename and f.filename.endswith('.pdf'):
+                content = await f.read()
+                if len(content) > 0:
+                    result.append((f.filename, content))
+                    print(f"📁 [{category}] {f.filename} ({len(content)} bytes)")
+        return result
+    
+    slides_data = await read_pdf_files(slides, "SLIDES")
+    exams_data = await read_pdf_files(exams, "EXAMS")
+    notes_data = await read_pdf_files(notes, "NOTES")
+    
+    total_files = len(slides_data) + len(exams_data) + len(notes_data)
+    
+    if total_files == 0:
+        raise HTTPException(
+            status_code=400,
+            detail="No valid PDF files were uploaded"
+        )
+    
+    print(f"📚 Processing {total_files} files: {len(slides_data)} slides, {len(exams_data)} exams, {len(notes_data)} notes")
+    
+    try:
+        project = await parse_multi_pdfs_to_cheatsheet(
+            slides=slides_data,
+            exams=exams_data,
+            notes=notes_data,
+            conciseness_level=conciseness_level
+        )
+        return project
+        
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to process PDFs: {str(e)}"
+        )
 
 
 @app.post("/analyze-overflow", response_model=OverflowAnalysisResponse)

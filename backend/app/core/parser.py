@@ -408,3 +408,130 @@ async def parse_pdf_to_cheatsheet(
     print(f"✅ Cheatsheet project created: {len(project.blocks)} blocks, {len(project.abbreviation_map)} abbreviations")
     
     return project
+
+
+async def parse_multi_pdfs_to_cheatsheet(
+    slides: List[tuple],  # List of (filename, bytes)
+    exams: List[tuple],
+    notes: List[tuple],
+    conciseness_level: str = "telegraphic"
+) -> CheatsheetProject:
+    """
+    Parse multiple categorized PDFs into a single CheatsheetProject.
+    
+    Exam papers get [EXAM] prefix to signal higher priority to LLM.
+    All text is merged before LLM processing.
+    """
+    all_text_parts = []
+    all_filenames = []
+    
+    # Process slides
+    for filename, pdf_bytes in slides:
+        all_filenames.append(filename)
+        print(f"📄 Extracting text from [SLIDES] {filename}...")
+        text = extract_pdf_text(pdf_bytes)
+        if text.strip():
+            all_text_parts.append(f"\n=== [SOURCE: Course Slides - {filename}] ===\n{text}")
+    
+    # Process exams (marked for high priority)
+    for filename, pdf_bytes in exams:
+        all_filenames.append(filename)
+        print(f"📄 Extracting text from [EXAM] {filename}...")
+        text = extract_pdf_text(pdf_bytes)
+        if text.strip():
+            all_text_parts.append(f"\n=== [SOURCE: PAST EXAM - HIGH PRIORITY - {filename}] ===\n{text}")
+    
+    # Process notes
+    for filename, pdf_bytes in notes:
+        all_filenames.append(filename)
+        print(f"📄 Extracting text from [NOTES] {filename}...")
+        text = extract_pdf_text(pdf_bytes)
+        if text.strip():
+            all_text_parts.append(f"\n=== [SOURCE: Personal Notes - {filename}] ===\n{text}")
+    
+    if not all_text_parts:
+        raise ValueError("No text could be extracted from any of the uploaded files")
+    
+    merged_text = "\n\n".join(all_text_parts)
+    total_chars = len(merged_text)
+    print(f"✓ Merged {len(all_filenames)} files, {total_chars} total characters")
+    
+    # Create enhanced prompt for multi-source
+    prompt = create_structuring_prompt(merged_text, conciseness_level)
+    
+    # Add multi-source instruction
+    enhanced_prompt = prompt.replace(
+        "# Your Task:",
+        """# Important Context:
+This content comes from MULTIPLE sources (slides, exams, notes).
+- Content marked [PAST EXAM] should be given HIGH priority - these are frequently tested topics!
+- Cross-reference exam questions with course slides to identify key concepts.
+- Personal notes may contain student-curated important points.
+
+# Your Task:"""
+    )
+    
+    # Call LLM
+    print("🤖 Calling LLM to structure content...")
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are an expert study assistant that creates exam cheatsheets. "
+                "You MUST respond with ONLY valid JSON, no other text. "
+                "Do NOT include reasoning, thinking, or markdown formatting. "
+                "Start directly with { and end with }."
+            )
+        },
+        {
+            "role": "user",
+            "content": enhanced_prompt
+        }
+    ]
+    
+    try:
+        llm_response = doubao_client.chat_completion_sync(
+            messages=messages,
+            temperature=0.3,
+            max_tokens=8000,
+            include_reasoning=False
+        )
+    except Exception as e:
+        raise ValueError(f"LLM API call failed: {e}")
+    
+    print("✓ LLM response received")
+    
+    # Parse response
+    print("📋 Parsing structured data...")
+    try:
+        structured_data = parse_llm_response(llm_response)
+    except Exception as e:
+        raise ValueError(f"Failed to parse LLM response: {e}")
+    
+    blocks_data = structured_data.get("blocks", [])
+    abbreviations = structured_data.get("abbreviations", {})
+    validated_blocks = validate_and_fix_blocks(blocks_data)
+    
+    if not validated_blocks:
+        raise ValueError("No valid blocks were created from the content")
+    
+    print(f"✓ Created {len(validated_blocks)} knowledge blocks")
+    
+    # Generate title from first filename
+    first_file = all_filenames[0] if all_filenames else "Multi-Source"
+    title = first_file.replace('.pdf', '').replace('_', ' ').replace('-', ' ').title()
+    
+    project = CheatsheetProject(
+        title=f"Cheatsheet: {title}",
+        config=CheatsheetConfig(
+            layout_columns=3,
+            font_size="small",
+            conciseness_level=conciseness_level
+        ),
+        blocks=validated_blocks,
+        abbreviation_map=abbreviations
+    )
+    
+    print(f"✅ Multi-source cheatsheet created: {len(project.blocks)} blocks from {len(all_filenames)} files")
+    
+    return project
