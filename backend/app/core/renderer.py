@@ -69,12 +69,10 @@ def markdown_to_latex(text: str) -> str:
     """
     Convert simple markdown formatting to LaTeX.
     Supports: **bold**, *italic*, `code`
+    Note: Expects text to already be LaTeX-escaped.
     """
     if not text:
         return ''
-    
-    # First escape special characters
-    text = latex_escape(text)
     
     # Bold: **text** or __text__
     text = re.sub(r'\*\*(.+?)\*\*', r'\\textbf{\1}', text)
@@ -86,6 +84,9 @@ def markdown_to_latex(text: str) -> str:
     
     # Inline code: `code`
     text = re.sub(r'`(.+?)`', r'\\texttt{\1}', text)
+    
+    # Line breaks
+    text = text.replace('\n\n', '\n\\par\n')
     
     return text
 
@@ -113,6 +114,7 @@ def create_jinja_env() -> Environment:
     # Add custom filters
     env.filters['latex_escape'] = latex_escape
     env.filters['md_to_latex'] = markdown_to_latex
+    env.filters['latex_markdown'] = markdown_to_latex  # alias for template
     
     return env
 

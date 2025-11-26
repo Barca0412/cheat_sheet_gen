@@ -1,95 +1,159 @@
-% Exam God Cheatsheet LaTeX Template
-% Dual-layer rendering: JSON → Jinja2 → XeLaTeX → PDF
+{% raw %}% Exam God Cheatsheet LaTeX Template
+% Matches frontend A4Preview component styling
 
-\documentclass[10pt,a4paper]{article}
+\documentclass[a4paper]{article}
 
-% Packages
-\usepackage[landscape,margin=0.5cm]{geometry}
+% Core packages
+\usepackage[top=10mm, bottom=10mm, left=10mm, right=10mm]{geometry}
 \usepackage{multicol}
 \usepackage{xeCJK}
-\usepackage{listings}
 \usepackage{xcolor}
 \usepackage{array}
-\usepackage{booktabs}
+\usepackage{tabularx}
 \usepackage{amsmath}
 \usepackage{amssymb}
-\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{mdframed}
+\usepackage{etoolbox}
+\usepackage{needspace}
+
+% Colors matching frontend
+\definecolor{codebg}{RGB}{17, 24, 39}
+\definecolor{codetext}{RGB}{243, 244, 246}
+\definecolor{tableborder}{RGB}{156, 163, 175}
+\definecolor{tableheaderbg}{RGB}{243, 244, 246}
+\definecolor{titlegray}{RGB}{17, 24, 39}
+\definecolor{eqbg}{RGB}{249, 250, 251}
 
 % Tight spacing
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{1pt}
-\setlength{\columnsep}{0.3cm}
+\setlength{\parskip}{0pt}
+\setlength{\columnsep}{4mm}
+\setlength{\multicolsep}{0pt}
 
-% Font configuration
+{% endraw %}
 {% if config.font_size == 'small' %}
-\setmainfont{Arial}
-\setCJKmainfont{STSong}
-\small
+\usepackage[fontsize=7pt]{fontsize}
+\setlength{\baselineskip}{8pt}
 {% elif config.font_size == 'medium' %}
-\setmainfont{Arial}
-\setCJKmainfont{STSong}
-\normalsize
+\usepackage[fontsize=8pt]{fontsize}
+\setlength{\baselineskip}{9pt}
 {% else %}
-\setmainfont{Arial}
-\setCJKmainfont{STSong}
-\large
+\usepackage[fontsize=9pt]{fontsize}
+\setlength{\baselineskip}{10pt}
 {% endif %}
+{% raw %}
 
-% Code listing style
-\lstset{
-    basicstyle=\ttfamily\tiny,
-    breaklines=true,
-    frame=single,
-    numbers=left,
-    numberstyle=\tiny,
-    xleftmargin=0.5cm
+\setmainfont{Helvetica Neue}
+\setCJKmainfont{PingFang SC}
+\setmonofont{Menlo}[Scale=0.85]
+
+% List styling - compact
+\setlist[itemize]{
+    leftmargin=3mm,
+    itemsep=0pt,
+    parsep=0pt,
+    topsep=0pt,
+    partopsep=0pt,
+    label=\textbullet
 }
 
-% Title formatting
-\titleformat{\section}{\bf\large}{}{0em}{}
-\titlespacing{\section}{0pt}{2pt}{1pt}
+% Code block environment
+\DefineVerbatimEnvironment{codebox}{Verbatim}{
+    fontsize=\scriptsize,
+    xleftmargin=1.5mm,
+    xrightmargin=1.5mm,
+    frame=none,
+    framesep=1mm,
+    baselinestretch=0.9
+}
+
+\mdfdefinestyle{codeframe}{
+    backgroundcolor=codebg,
+    linewidth=0pt,
+    innerleftmargin=1.5mm,
+    innerrightmargin=1.5mm,
+    innertopmargin=1mm,
+    innerbottommargin=1mm,
+    roundcorner=1.5pt,
+    skipabove=1mm,
+    skipbelow=1mm
+}
+
+\mdfdefinestyle{eqframe}{
+    backgroundcolor=eqbg,
+    linewidth=0pt,
+    innerleftmargin=2mm,
+    innerrightmargin=2mm,
+    innertopmargin=1mm,
+    innerbottommargin=1mm,
+    roundcorner=1.5pt,
+    skipabove=1mm,
+    skipbelow=1mm
+}
+
+% Block title style
+\newcommand{\blocktitle}[1]{%
+    \textbf{\textcolor{titlegray}{#1}}\\[0.5mm]%
+}
+
+% Samepage environment for blocks
+\newenvironment{block}{%
+    \needspace{3\baselineskip}%
+    \begin{samepage}%
+    \nopagebreak%
+}{%
+    \end{samepage}%
+    \vspace{1.5mm}%
+}
 
 \begin{document}
 
-\begin{center}
-    {\LARGE\bf {{ title }}}
-\end{center}
-
-\begin{multicols}{ {{config.layout_columns}} }
+{% endraw %}
+\begin{multicols}{ {{- config.layout_columns -}} }
+\raggedcolumns
 
 {% for block in blocks %}
 {% if not block.is_flagged_for_deletion %}
-
-% Block: {{ block.title or 'Untitled' }}
+\begin{block}
 {% if block.title %}
-\section*{ {{ block.title | latex_escape }} }
+\blocktitle{ {{- block.title | latex_escape -}} }
 {% endif %}
 
 {% if block.type == 'text' %}
-{{ block.content_markdown | latex_escape }}
+{{ block.content_markdown | latex_escape | latex_markdown }}
 
 {% elif block.type == 'code' %}
-\begin{lstlisting}[language={{ block.code_language or 'text' }}]
+\begin{mdframed}[style=codeframe]
+\color{codetext}
+\begin{codebox}
 {{ block.code_content }}
-\end{lstlisting}
+\end{codebox}
+\end{mdframed}
 
 {% elif block.type == 'table' %}
-\begin{center}
-\begin{tabular}{|{% for h in block.table_headers %}c|{% endfor %}}
+{% set num_cols = block.table_headers | length %}
+\begingroup
+\setlength{\tabcolsep}{1.5mm}
+\arrayrulecolor{tableborder}
+\begin{tabularx}{\linewidth}{|{% for h in block.table_headers %}X|{% endfor %}}
 \hline
-{% for header in block.table_headers %}{{ header | latex_escape }}{% if not loop.last %} & {% endif %}{% endfor %} \\
+\rowcolor{tableheaderbg}
+{% for header in block.table_headers %}\textbf{ {{- header | latex_escape -}} }{% if not loop.last %} & {% endif %}{% endfor %} \\
 \hline
 {% for row in block.table_rows %}
 {% for cell in row %}{{ cell | latex_escape }}{% if not loop.last %} & {% endif %}{% endfor %} \\
-{% endfor %}
 \hline
-\end{tabular}
-\end{center}
+{% endfor %}
+\end{tabularx}
+\endgroup
 
 {% elif block.type == 'equation' %}
-\[
-{{ block.latex_equation }}
-\]
+\begin{mdframed}[style=eqframe]
+\centering
+$\displaystyle {{ block.latex_equation }}$
+\end{mdframed}
 
 {% elif block.type == 'list' %}
 \begin{itemize}
@@ -99,22 +163,18 @@
 \end{itemize}
 
 {% endif %}
+\end{block}
 
-\vspace{0.2cm}
 {% endif %}
 {% endfor %}
 
 \end{multicols}
 
-% Abbreviation Legend
-{% if abbreviation_map %}
-\vspace{0.3cm}
+{% if abbreviation_map and abbreviation_map | length > 0 %}
+\vspace{2mm}
 \hrule
-\vspace{0.1cm}
-{\bf Abbreviations:}
-{% for full, abbr in abbreviation_map.items() %}
-{{ abbr }} = {{ full | latex_escape }}{% if not loop.last %}; {% endif %}
-{% endfor %}
+\vspace{1mm}
+{\footnotesize \textbf{Abbr:} {% for full, abbr in abbreviation_map.items() %}{{ abbr }}={{ full | latex_escape }}{% if not loop.last %}; {% endif %}{% endfor %}}
 {% endif %}
 
 \end{document}
