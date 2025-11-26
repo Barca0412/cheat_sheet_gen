@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Bot, FileSearch, Brain, Sparkles, CheckCircle, Loader2 } from 'lucide-react';
 
 export type ProcessingStage = 
   | 'uploading' 
@@ -26,23 +25,13 @@ interface AgentProcessingLogProps {
   error?: string;
 }
 
-const stageIcons: Record<ProcessingStage, React.ReactNode> = {
-  uploading: <Loader2 className="w-5 h-5 animate-spin" />,
-  extracting: <FileSearch className="w-5 h-5" />,
-  analyzing: <Brain className="w-5 h-5" />,
-  structuring: <Sparkles className="w-5 h-5" />,
-  finalizing: <Sparkles className="w-5 h-5" />,
-  complete: <CheckCircle className="w-5 h-5" />,
-  error: <Bot className="w-5 h-5" />,
-};
-
 const stageLabels: Record<ProcessingStage, string> = {
-  uploading: 'Uploading Files...',
-  extracting: 'Extracting Content...',
-  analyzing: 'AI Analyzing...',
-  structuring: 'Structuring Knowledge...',
-  finalizing: 'Finalizing Layout...',
-  complete: 'Complete!',
+  uploading: 'Uploading Files',
+  extracting: 'Extracting Content',
+  analyzing: 'Analyzing Knowledge',
+  structuring: 'Structuring Data',
+  finalizing: 'Finalizing Layout',
+  complete: 'Complete',
   error: 'Error Occurred',
 };
 
@@ -60,6 +49,27 @@ const thinkingMessages = [
   'Optimizing for cheatsheet density...',
   'Cross-referencing with exam patterns...',
 ];
+
+// Gear SVG Icon
+const GearIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" width="24" height="24">
+    <path d="M12 15.5A3.5 3.5 0 0 1 8.5 12 3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5 3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97 0-.33-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1 0 .33.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.66z"/>
+  </svg>
+);
+
+// Sun/Leaf hybrid icon
+const SolarIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
+    <circle cx="12" cy="12" r="5" />
+    <path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" 
+          stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none"/>
+  </svg>
+);
+
+// Arrow marker for logs
+const ArrowMarker = () => (
+  <span className="text-[var(--sp-brass-light)] mr-2 font-bold">{'>>'}</span>
+);
 
 export default function AgentProcessingLog({
   stage,
@@ -89,10 +99,10 @@ export default function AgentProcessingLog({
     logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [logs]);
 
-  // Initial logs based on stage
+  // Initial logs
   useEffect(() => {
     if (stage === 'uploading') {
-      addLog('Initializing Exam God Agent...', 'action');
+      addLog('Initializing Knowledge Engine...', 'action');
       addLog(`Preparing to process ${fileNames.length} file(s)`, 'info');
     }
   }, []);
@@ -108,12 +118,12 @@ export default function AgentProcessingLog({
       });
     } else if (stage === 'analyzing') {
       addLog('Text extraction complete', 'success');
-      addLog('Sending to AI for deep analysis...', 'action');
+      addLog('Engaging deep analysis protocols...', 'action');
     } else if (stage === 'structuring') {
       addLog('Analysis complete', 'success');
       addLog('Structuring into knowledge blocks...', 'action');
     } else if (stage === 'finalizing') {
-      addLog('Knowledge blocks created', 'success');
+      addLog('Knowledge blocks synthesized', 'success');
       addLog('Preparing final layout...', 'action');
     } else if (stage === 'complete') {
       addLog('Cheatsheet generation complete!', 'success');
@@ -136,103 +146,145 @@ export default function AgentProcessingLog({
     }
   }, [stage]);
 
-  const getLogColor = (type: LogEntry['type']) => {
+  const getLogStyle = (type: LogEntry['type']) => {
     switch (type) {
       case 'success':
-        return 'text-green-400';
+        return 'text-[var(--sp-chartreuse)]';
       case 'thinking':
-        return 'text-yellow-400';
+        return 'text-[var(--sp-cream-dark)] italic';
       case 'action':
-        return 'text-blue-400';
+        return 'text-[var(--sp-brass-light)]';
       default:
-        return 'text-gray-400';
+        return 'text-[var(--sp-cream)]';
     }
   };
 
   const getLogPrefix = (type: LogEntry['type']) => {
     switch (type) {
       case 'success':
-        return '✓';
+        return <span className="text-[var(--sp-chartreuse)] mr-2">++</span>;
       case 'thinking':
-        return '🧠';
+        return <GearIcon className="inline w-3 h-3 mr-2 text-[var(--sp-brass)] gear-spin" />;
       case 'action':
-        return '→';
+        return <ArrowMarker />;
       default:
-        return '•';
+        return <span className="text-[var(--sp-sage)] mr-2">::</span>;
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-900/95 flex items-center justify-center z-50 p-4">
-      <div className="w-full max-w-2xl">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center">
-            <Bot className="w-7 h-7 text-white" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-white">Exam God Agent</h2>
-            <p className="text-gray-400 text-sm">Processing your study materials...</p>
+    <div className="fixed inset-0 solarpunk-bg flex items-center justify-center z-50 p-4">
+      <div className="w-full max-w-2xl relative">
+        {/* Main Container with staggered animation */}
+        <div className="stagger-1">
+          {/* Header */}
+          <div className="flex items-center gap-4 mb-6">
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[var(--sp-brass)] to-[var(--sp-copper)] flex items-center justify-center shadow-lg">
+              <SolarIcon className="w-8 h-8 text-[var(--sp-cream)]" />
+            </div>
+            <div>
+              <h2 
+                className="text-2xl font-bold text-[var(--sp-cream)]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Exam God Agent
+              </h2>
+              <p 
+                className="text-[var(--sp-sage)] text-sm"
+                style={{ fontFamily: 'var(--font-tech)' }}
+              >
+                Synthesizing knowledge from your materials...
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Progress Bar */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between text-sm mb-2">
-            <span className="text-gray-300 flex items-center gap-2">
-              {stageIcons[stage]}
+        {/* Progress Section */}
+        <div className="stagger-2 mb-6">
+          <div className="flex items-center justify-between mb-2">
+            <span 
+              className="text-[var(--sp-cream)] flex items-center gap-2"
+              style={{ fontFamily: 'var(--font-tech)' }}
+            >
+              <GearIcon className={`w-4 h-4 text-[var(--sp-brass)] ${stage === 'analyzing' ? 'gear-spin' : ''}`} />
               {stageLabels[stage]}
             </span>
-            <span className="text-gray-500">{Math.round(progress)}%</span>
+            <span 
+              className="text-[var(--sp-brass-light)]"
+              style={{ fontFamily: 'var(--font-tech)' }}
+            >
+              {Math.round(progress)}%
+            </span>
           </div>
-          <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+          {/* Progress Bar Container */}
+          <div className="h-3 bg-[var(--sp-moss-deep)] rounded-full overflow-hidden border border-[var(--sp-brass)]/30">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-500"
+              className="h-full progress-glow rounded-full transition-all duration-500"
               style={{ width: `${progress}%` }}
             />
           </div>
         </div>
 
-        {/* Terminal Log */}
-        <div className="bg-gray-950 rounded-lg border border-gray-800 overflow-hidden">
-          {/* Terminal Header */}
-          <div className="flex items-center gap-2 px-4 py-2 bg-gray-900 border-b border-gray-800">
-            <div className="w-3 h-3 rounded-full bg-red-500" />
-            <div className="w-3 h-3 rounded-full bg-yellow-500" />
-            <div className="w-3 h-3 rounded-full bg-green-500" />
-            <span className="ml-2 text-xs text-gray-500 font-mono">agent.log</span>
-          </div>
+        {/* Terminal/Log Window */}
+        <div className="stagger-3 relative">
+          {/* Brass Frame */}
+          <div className="brass-frame relative overflow-hidden rounded-lg">
+            {/* Ornamental Corners */}
+            <div className="brass-corner brass-corner-tl" />
+            <div className="brass-corner brass-corner-tr" />
+            <div className="brass-corner brass-corner-bl" />
+            <div className="brass-corner brass-corner-br" />
 
-          {/* Log Content */}
-          <div className="h-64 overflow-y-auto p-4 font-mono text-sm">
-            {logs.map((log) => (
-              <div
-                key={log.id}
-                className={`flex items-start gap-2 mb-1 ${getLogColor(log.type)}`}
-              >
-                <span className="opacity-50">
-                  {log.timestamp.toLocaleTimeString('en-US', {
-                    hour12: false,
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                  })}
-                </span>
-                <span>{getLogPrefix(log.type)}</span>
-                <span className={log.type === 'thinking' ? 'italic' : ''}>
-                  {log.message}
-                </span>
+            {/* Terminal Header */}
+            <div 
+              className="flex items-center gap-3 px-4 py-2 border-b border-[var(--sp-brass)]/30"
+              style={{ fontFamily: 'var(--font-tech)' }}
+            >
+              <div className="flex items-center gap-1.5">
+                <div className="w-2 h-2 rounded-full bg-[var(--sp-terracotta)]" />
+                <div className="w-2 h-2 rounded-full bg-[var(--sp-brass)]" />
+                <div className="w-2 h-2 rounded-full bg-[var(--sp-chartreuse)]" />
               </div>
-            ))}
-            <div ref={logEndRef} />
+              <span className="text-xs text-[var(--sp-sage)]">knowledge_engine.log</span>
+            </div>
+
+            {/* Log Content */}
+            <div 
+              className="h-64 overflow-y-auto p-4 solarpunk-scroll"
+              style={{ fontFamily: 'var(--font-tech)' }}
+            >
+              {logs.map((log) => (
+                <div
+                  key={log.id}
+                  className={`flex items-start gap-1 mb-1.5 text-sm log-entry ${getLogStyle(log.type)}`}
+                >
+                  <span className="opacity-40 text-[var(--sp-sage)] w-16 flex-shrink-0">
+                    {log.timestamp.toLocaleTimeString('en-US', {
+                      hour12: false,
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      second: '2-digit',
+                    })}
+                  </span>
+                  {getLogPrefix(log.type)}
+                  <span>{log.message}</span>
+                </div>
+              ))}
+              <div ref={logEndRef} />
+            </div>
           </div>
         </div>
 
-        {/* File List */}
-        <div className="mt-4 text-sm text-gray-500">
-          <span className="font-medium">Files:</span>{' '}
+        {/* Footer - File List */}
+        <div 
+          className="stagger-4 mt-4 text-sm text-[var(--sp-sage)]"
+          style={{ fontFamily: 'var(--font-tech)' }}
+        >
+          <span className="text-[var(--sp-brass)]">Sources:</span>{' '}
           {fileNames.slice(0, 3).join(', ')}
-          {fileNames.length > 3 && ` +${fileNames.length - 3} more`}
+          {fileNames.length > 3 && (
+            <span className="text-[var(--sp-copper)]"> +{fileNames.length - 3} more</span>
+          )}
         </div>
       </div>
     </div>

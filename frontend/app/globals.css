@@ -5,6 +5,28 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  
+  /* Solarpunk Palette */
+  --sp-moss-deep: #1a2f23;
+  --sp-moss: #2d4a3e;
+  --sp-forest: #1e3a2f;
+  --sp-sage: #4a6b5d;
+  --sp-cream: #f5f0e6;
+  --sp-cream-dark: #e8dfd0;
+  --sp-terracotta: #c4795a;
+  --sp-brass: #b8860b;
+  --sp-brass-light: #d4a853;
+  --sp-copper: #b87333;
+  --sp-copper-dark: #8b5a2b;
+  --sp-gold: #ffd700;
+  --sp-gold-glow: #ffbf00;
+  --sp-amber: #ffbf00;
+  --sp-chartreuse: #c5e946;
+  --sp-sepia: #3d2b1f;
+  
+  /* Fonts */
+  --font-display: var(--font-crimson), 'Crimson Pro', Georgia, serif;
+  --font-tech: var(--font-space), 'Space Grotesk', monospace;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -18,6 +40,134 @@ body {
   color: var(--foreground);
   background: var(--background);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Solarpunk Processing Page */
+.solarpunk-bg {
+  background: 
+    linear-gradient(135deg, var(--sp-moss-deep) 0%, var(--sp-forest) 50%, var(--sp-moss) 100%);
+  position: relative;
+}
+
+.solarpunk-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 5 L35 15 L30 10 L25 15 Z' fill='%23b8860b' fill-opacity='0.03'/%3E%3Ccircle cx='30' cy='30' r='8' stroke='%23b8860b' stroke-opacity='0.04' fill='none' stroke-width='0.5'/%3E%3Cpath d='M10 30 Q20 25 30 30 Q40 35 50 30' stroke='%23c5e946' stroke-opacity='0.03' fill='none' stroke-width='0.5'/%3E%3C/svg%3E");
+  background-size: 60px 60px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* Brass Frame */
+.brass-frame {
+  border: 2px solid var(--sp-brass);
+  border-radius: 8px;
+  box-shadow: 
+    inset 0 0 20px rgba(184, 134, 11, 0.1),
+    0 0 30px rgba(184, 134, 11, 0.15),
+    0 4px 20px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(145deg, rgba(30, 58, 47, 0.95), rgba(26, 47, 35, 0.98));
+}
+
+.brass-frame::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--sp-gold-glow), transparent);
+}
+
+/* Ornamental corners */
+.brass-corner {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-color: var(--sp-brass-light);
+  border-style: solid;
+}
+
+.brass-corner-tl { top: -1px; left: -1px; border-width: 3px 0 0 3px; border-radius: 6px 0 0 0; }
+.brass-corner-tr { top: -1px; right: -1px; border-width: 3px 3px 0 0; border-radius: 0 6px 0 0; }
+.brass-corner-bl { bottom: -1px; left: -1px; border-width: 0 0 3px 3px; border-radius: 0 0 0 6px; }
+.brass-corner-br { bottom: -1px; right: -1px; border-width: 0 3px 3px 0; border-radius: 0 0 6px 0; }
+
+/* Glowing Progress Bar */
+.progress-glow {
+  background: linear-gradient(90deg, var(--sp-brass), var(--sp-gold-glow), var(--sp-chartreuse));
+  box-shadow: 
+    0 0 10px var(--sp-gold-glow),
+    0 0 20px rgba(255, 191, 0, 0.4),
+    inset 0 1px 2px rgba(255, 255, 255, 0.3);
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; box-shadow: 0 0 10px var(--sp-gold-glow), 0 0 20px rgba(255, 191, 0, 0.4); }
+  50% { opacity: 0.85; box-shadow: 0 0 15px var(--sp-gold-glow), 0 0 30px rgba(255, 191, 0, 0.6); }
+}
+
+/* Log entry animation */
+@keyframes log-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.log-entry {
+  animation: log-slide-in 0.3s ease-out forwards;
+}
+
+/* Staggered fade in */
+@keyframes stagger-fade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stagger-1 { animation: stagger-fade 0.5s ease-out 0.1s forwards; opacity: 0; }
+.stagger-2 { animation: stagger-fade 0.5s ease-out 0.2s forwards; opacity: 0; }
+.stagger-3 { animation: stagger-fade 0.5s ease-out 0.3s forwards; opacity: 0; }
+.stagger-4 { animation: stagger-fade 0.5s ease-out 0.4s forwards; opacity: 0; }
+
+/* Gear spin animation */
+@keyframes gear-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.gear-spin {
+  animation: gear-spin 4s linear infinite;
+}
+
+/* Solarpunk scrollbar */
+.solarpunk-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.solarpunk-scroll::-webkit-scrollbar-track {
+  background: var(--sp-moss-deep);
+}
+
+.solarpunk-scroll::-webkit-scrollbar-thumb {
+  background: var(--sp-brass);
+  border-radius: 3px;
+}
+
+.solarpunk-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--sp-brass-light);
 }
 
 @layer utilities {
