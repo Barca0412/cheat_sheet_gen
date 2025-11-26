@@ -1,12 +1,14 @@
 'use client';
 
-import { Settings, Download, Columns, Type } from 'lucide-react';
+import { Settings, Download, Columns, Type, ExternalLink, FileText } from 'lucide-react';
 import type { CheatsheetConfig } from '@/types';
 
 interface GlobalControlsProps {
   config: CheatsheetConfig;
   onConfigChange: (config: Partial<CheatsheetConfig>) => void;
   onExport?: () => void;
+  onOpenOverleaf?: () => void;
+  onDownloadLatex?: () => void;
   isExporting?: boolean;
   abbreviations: Record<string, string>;
 }
@@ -15,6 +17,8 @@ export default function GlobalControls({
   config,
   onConfigChange,
   onExport,
+  onOpenOverleaf,
+  onDownloadLatex,
   isExporting = false,
   abbreviations,
 }: GlobalControlsProps) {
@@ -85,17 +89,43 @@ export default function GlobalControls({
           </div>
 
           {/* Right: Stats & Export */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             {abbreviationCount > 0 && (
               <div className="text-sm text-gray-600">
-                {abbreviationCount} abbreviation{abbreviationCount !== 1 ? 's' : ''}
+                {abbreviationCount} abbr
               </div>
             )}
+            
+            {/* Download LaTeX */}
+            {onDownloadLatex && (
+              <button
+                onClick={onDownloadLatex}
+                className="flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg transition-colors text-sm"
+                title="Download .tex file"
+              >
+                <FileText className="w-4 h-4" />
+                .tex
+              </button>
+            )}
+            
+            {/* Open in Overleaf */}
+            {onOpenOverleaf && (
+              <button
+                onClick={onOpenOverleaf}
+                className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-lg transition-colors text-sm"
+                title="Open in Overleaf"
+              >
+                <ExternalLink className="w-4 h-4" />
+                Overleaf
+              </button>
+            )}
+            
+            {/* Export PDF */}
             {onExport && (
               <button
                 onClick={onExport}
                 disabled={isExporting}
-                className="flex items-center gap-2 bg-green-500 hover:bg-green-600 disabled:bg-green-400 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg transition-colors"
+                className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-400 disabled:cursor-not-allowed text-white px-3 py-2 rounded-lg transition-colors text-sm"
               >
                 {isExporting ? (
                   <>
@@ -105,7 +135,7 @@ export default function GlobalControls({
                 ) : (
                   <>
                     <Download className="w-4 h-4" />
-                    Export PDF
+                    PDF
                   </>
                 )}
               </button>

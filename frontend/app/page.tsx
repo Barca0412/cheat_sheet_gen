@@ -132,6 +132,45 @@ export default function Home() {
     }
   }, [project]);
 
+  // Download LaTeX source
+  const handleDownloadLatex = useCallback(async () => {
+    if (!project) return;
+    
+    try {
+      const latex = await cheatsheetApi.previewLatex(project);
+      const blob = new Blob([latex], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${project.title.replace(/[^a-zA-Z0-9]/g, '_')}.tex`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      console.error('Download LaTeX failed:', err);
+      alert('Failed to download LaTeX: ' + (err.message || 'Unknown error'));
+    }
+  }, [project]);
+
+  // Open in Overleaf
+  const handleOpenOverleaf = useCallback(async () => {
+    if (!project) return;
+    
+    try {
+      const latex = await cheatsheetApi.previewLatex(project);
+      // Base64 encode the LaTeX content
+      const base64 = btoa(unescape(encodeURIComponent(latex)));
+      // Create Overleaf URL with snip_uri parameter
+      const overleafUrl = `https://www.overleaf.com/docs?snip_uri=data:application/x-tex;base64,${base64}`;
+      // Open in new tab
+      window.open(overleafUrl, '_blank');
+    } catch (err: any) {
+      console.error('Open Overleaf failed:', err);
+      alert('Failed to open in Overleaf: ' + (err.message || 'Unknown error'));
+    }
+  }, [project]);
+
   // Initial upload state
   if (!project && !isLoading && !error) {
     return (
@@ -235,6 +274,8 @@ export default function Home() {
           config={project.config}
           onConfigChange={handleConfigChange}
           onExport={handleExport}
+          onOpenOverleaf={handleOpenOverleaf}
+          onDownloadLatex={handleDownloadLatex}
           isExporting={isExporting}
           abbreviations={project.abbreviation_map}
         />
