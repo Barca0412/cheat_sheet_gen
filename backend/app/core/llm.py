@@ -27,19 +27,6 @@ class DoubaoClient:
             base_url=self.base_url,
             api_key=self.api_key,
         )
-
-
-def create_llm_client(
-    base_url: Optional[str] = None,
-    api_key: Optional[str] = None,
-    model_name: Optional[str] = None
-) -> DoubaoClient:
-    """Factory function to create LLM client with custom settings"""
-    return DoubaoClient(
-        base_url=base_url,
-        api_key=api_key,
-        model_name=model_name
-    )
     
     def chat_completion(
         self,
@@ -49,7 +36,7 @@ def create_llm_client(
         max_tokens: Optional[int] = None
     ):
         """
-        Send a chat completion request to Doubao API
+        Send a chat completion request to LLM API
         
         Args:
             messages: List of message dicts with 'role' and 'content'
@@ -64,9 +51,12 @@ def create_llm_client(
             "model": self.model_name,
             "messages": messages,
             "stream": stream,
-            "reasoning_effort": self.reasoning_effort,
             "temperature": temperature,
         }
+        
+        # Only add reasoning_effort for Doubao models
+        if "doubao" in self.model_name.lower() or "ark" in self.base_url.lower():
+            params["reasoning_effort"] = self.reasoning_effort
         
         if max_tokens:
             params["max_tokens"] = max_tokens
@@ -143,5 +133,14 @@ def create_llm_client(
                     yield delta.content
 
 
-# Global client instance
-doubao_client = DoubaoClient()
+def create_llm_client(
+    base_url: Optional[str] = None,
+    api_key: Optional[str] = None,
+    model_name: Optional[str] = None
+) -> DoubaoClient:
+    """Factory function to create LLM client with custom settings"""
+    return DoubaoClient(
+        base_url=base_url,
+        api_key=api_key,
+        model_name=model_name
+    )
