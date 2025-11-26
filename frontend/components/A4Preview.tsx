@@ -1,15 +1,33 @@
 'use client';
 
-import { useState } from 'react';
-import { Trash2, ZoomIn, ZoomOut } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { ZoomIn, ZoomOut, Move } from 'lucide-react';
 import type { ContentBlock, LayoutColumns } from '@/types';
-import ReactMarkdown from 'react-markdown';
+import {
+  DndContext,
+  DragOverlay,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragStartEvent,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+} from '@dnd-kit/sortable';
+import { SortableBlock, BlockOverlay } from './SortableBlock';
 
 interface A4PreviewProps {
   blocks: ContentBlock[];
   columns: LayoutColumns;
   fontSize: 'small' | 'medium' | 'large';
   onBlockDelete: (blockId: string) => void;
+  onBlocksReorder: (blocks: ContentBlock[]) => void;
   abbreviations?: Record<string, string>;
 }
 
@@ -24,131 +42,54 @@ export default function A4Preview({
   columns,
   fontSize,
   onBlockDelete,
+  onBlocksReorder,
   abbreviations = {},
 }: A4PreviewProps) {
   const [scale, setScale] = useState(0.9);
-  const [hoveredBlock, setHoveredBlock] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
 
-  const renderBlockContent = (block: ContentBlock) => {
-    const baseClass = fontSizeClasses[fontSize];
-    
-    switch (block.type) {
-      case 'text':
-        return (
-          <div className={`${baseClass} prose-compact`}>
-            <ReactMarkdown
-              components={{
-                p: ({ children }) => <p className="mb-1">{children}</p>,
-                strong: ({ children }) => <strong className="font-bold">{children}</strong>,
-                em: ({ children }) => <em className="italic">{children}</em>,
-                code: ({ children }) => (
-                  <code className="bg-gray-100 px-0.5 rounded text-[8px] font-mono">{children}</code>
-                ),
-              }}
-            >
-              {block.content_markdown || ''}
-            </ReactMarkdown>
-          </div>
-        );
+  // Memoize block IDs for SortableContext
+  const blockIds = useMemo(() => blocks.map(b => b.id), [blocks]);
 
-      case 'code':
-        return (
-          <div className="bg-gray-900 text-gray-100 rounded px-1.5 py-1 overflow-x-auto">
-            <pre className={`${baseClass} font-mono whitespace-pre-wrap`}>
-              <code>{block.code_content}</code>
-            </pre>
-          </div>
-        );
+  // Find the currently dragged block
+  const activeBlock = useMemo(
+    () => blocks.find(b => b.id === activeId),
+    [blocks, activeId]
+  );
 
-      case 'table':
-        return (
-          <div className="overflow-x-auto">
-            <table className={`${baseClass} w-full border-collapse`}>
-              <thead>
-                <tr>
-                  {block.table_headers?.map((header, idx) => (
-                    <th
-                      key={idx}
-                      className="border border-gray-400 px-1 py-0.5 bg-gray-100 font-semibold text-left"
-                    >
-                      {header}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {block.table_rows?.map((row, rowIdx) => (
-                  <tr key={rowIdx}>
-                    {row.map((cell, cellIdx) => (
-                      <td key={cellIdx} className="border border-gray-300 px-1 py-0.5">
-                        {cell}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
+  // Sensors for drag detection
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5, // 5px movement before drag starts
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
-      case 'equation':
-        return (
-          <div className={`${baseClass} font-mono text-center py-1 bg-gray-50 rounded`}>
-            {block.latex_equation}
-          </div>
-        );
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(event.active.id as string);
+  };
 
-      case 'list':
-        return (
-          <ul className={`${baseClass} pl-3`}>
-            {block.list_items?.map((item, idx) => (
-              <li key={idx} className="relative before:content-['•'] before:absolute before:-left-2 before:text-gray-600">
-                {item}
-              </li>
-            ))}
-          </ul>
-        );
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveId(null);
 
-      default:
-        return null;
+    if (over && active.id !== over.id) {
+      const oldIndex = blocks.findIndex(b => b.id === active.id);
+      const newIndex = blocks.findIndex(b => b.id === over.id);
+      
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const newBlocks = arrayMove(blocks, oldIndex, newIndex);
+        onBlocksReorder(newBlocks);
+      }
     }
   };
 
-  const renderBlock = (block: ContentBlock) => {
-    const isHovered = hoveredBlock === block.id;
-    
-    return (
-      <div
-        key={block.id}
-        className="relative group"
-        style={{
-          breakInside: 'avoid',
-          pageBreakInside: 'avoid',
-          marginBottom: '0.5rem',
-        }}
-        onMouseEnter={() => setHoveredBlock(block.id)}
-        onMouseLeave={() => setHoveredBlock(null)}
-      >
-        {block.title && (
-          <div className={`font-bold ${fontSizeClasses[fontSize]} text-gray-900 mb-0.5 flex items-center justify-between`}>
-            <span>{block.title}</span>
-            {isHovered && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onBlockDelete(block.id);
-                }}
-                className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700 p-0.5 rounded transition-opacity"
-                title="Delete"
-              >
-                <Trash2 className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-        )}
-        {renderBlockContent(block)}
-      </div>
-    );
+  const handleDragCancel = () => {
+    setActiveId(null);
   };
 
   const renderPage = (pageIndex: number, showBlocks: boolean) => (
@@ -177,11 +118,20 @@ export default function A4Preview({
           flex: 1,
           columnCount: columns,
           columnGap: '1rem',
-          columnFill: 'auto', // Fill columns sequentially (top-to-bottom first)
+          columnFill: 'auto',
         }}
       >
         {showBlocks ? (
-          blocks.map(renderBlock)
+          <SortableContext items={blockIds} strategy={rectSortingStrategy}>
+            {blocks.map(block => (
+              <SortableBlock
+                key={block.id}
+                block={block}
+                fontSize={fontSize}
+                onDelete={onBlockDelete}
+              />
+            ))}
+          </SortableContext>
         ) : (
           <div className="h-full flex items-center justify-center text-gray-300 text-sm italic">
             (overflow area)
@@ -204,40 +154,61 @@ export default function A4Preview({
   );
 
   return (
-    <div className="h-full flex flex-col bg-gray-300">
-      {/* Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2 bg-gray-200 border-b">
-        <div className="text-sm text-gray-600">
-          {blocks.length} blocks · {columns} columns
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+    >
+      <div className="h-full flex flex-col bg-gray-300">
+        {/* Toolbar */}
+        <div className="flex items-center justify-between px-4 py-2 bg-gray-200 border-b">
+          <div className="flex items-center gap-3">
+            <div className="text-sm text-gray-600">
+              {blocks.length} blocks · {columns} columns
+            </div>
+            <div className="flex items-center gap-1 text-xs text-gray-400">
+              <Move className="w-3 h-3" />
+              <span>Drag to reorder</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setScale(s => Math.max(0.3, s - 0.1))}
+              className="p-1 hover:bg-gray-300 rounded"
+              title="Zoom out"
+            >
+              <ZoomOut className="w-4 h-4 text-gray-600" />
+            </button>
+            <span className="text-xs text-gray-500 w-12 text-center">
+              {Math.round(scale * 100)}%
+            </span>
+            <button
+              onClick={() => setScale(s => Math.min(1.5, s + 0.1))}
+              className="p-1 hover:bg-gray-300 rounded"
+              title="Zoom in"
+            >
+              <ZoomIn className="w-4 h-4 text-gray-600" />
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setScale(s => Math.max(0.3, s - 0.1))}
-            className="p-1 hover:bg-gray-300 rounded"
-            title="Zoom out"
-          >
-            <ZoomOut className="w-4 h-4 text-gray-600" />
-          </button>
-          <span className="text-xs text-gray-500 w-12 text-center">
-            {Math.round(scale * 100)}%
-          </span>
-          <button
-            onClick={() => setScale(s => Math.min(1.5, s + 0.1))}
-            className="p-1 hover:bg-gray-300 rounded"
-            title="Zoom in"
-          >
-            <ZoomIn className="w-4 h-4 text-gray-600" />
-          </button>
+
+        {/* A4 Papers - Side by Side */}
+        <div className="flex-1 overflow-auto p-4">
+          <div className="flex gap-6 justify-center items-start min-h-full">
+            {renderPage(0, true)}
+            {renderPage(1, false)}
+          </div>
         </div>
       </div>
 
-      {/* A4 Papers - Side by Side */}
-      <div className="flex-1 overflow-auto p-4">
-        <div className="flex gap-6 justify-center items-start min-h-full">
-          {renderPage(0, true)}
-          {renderPage(1, false)}
-        </div>
-      </div>
-    </div>
+      {/* Drag Overlay - rendered outside normal flow */}
+      <DragOverlay dropAnimation={null}>
+        {activeBlock ? (
+          <BlockOverlay block={activeBlock} fontSize={fontSize} />
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   );
 }

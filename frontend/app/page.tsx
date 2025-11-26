@@ -10,6 +10,7 @@ import { SettingsModal, SettingsButton, getStoredSettings, type APISettings } fr
 import { cheatsheetApi } from '@/lib/api';
 import type { 
   CheatsheetProject, 
+  ContentBlock,
   ConcisenessLevel, 
   CheatsheetConfig,
   OverflowAnalysis,
@@ -119,6 +120,17 @@ export default function Home() {
     const updatedProject = {
       ...project,
       blocks: updatedBlocks,
+    };
+    setProject(updatedProject);
+    await analyzeProjectOverflow(updatedProject);
+  }, [project, analyzeProjectOverflow]);
+
+  const handleBlocksReorder = useCallback(async (reorderedBlocks: ContentBlock[]) => {
+    if (!project) return;
+    
+    const updatedProject = {
+      ...project,
+      blocks: reorderedBlocks,
     };
     setProject(updatedProject);
     await analyzeProjectOverflow(updatedProject);
@@ -344,6 +356,7 @@ export default function Home() {
           columns={project.config.layout_columns}
           fontSize={project.config.font_size}
           onBlockDelete={handleBlockDelete}
+          onBlocksReorder={handleBlocksReorder}
           abbreviations={project.abbreviation_map}
         />
       </div>
