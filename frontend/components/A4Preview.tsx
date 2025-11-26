@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { ContentBlock, LayoutColumns } from '@/types';
 import ReactMarkdown from 'react-markdown';
 
@@ -14,9 +14,9 @@ interface A4PreviewProps {
 }
 
 const fontSizeClasses = {
-  small: 'text-[9px] leading-tight',
-  medium: 'text-[10px] leading-snug',
-  large: 'text-[11px] leading-normal',
+  small: 'text-[8px] leading-tight',
+  medium: 'text-[9px] leading-snug',
+  large: 'text-[10px] leading-normal',
 };
 
 export default function A4Preview({
@@ -26,7 +26,7 @@ export default function A4Preview({
   onBlockDelete,
   abbreviations = {},
 }: A4PreviewProps) {
-  const [currentPage, setCurrentPage] = useState(0);
+  const [scale, setScale] = useState(0.9);
   const [hoveredBlock, setHoveredBlock] = useState<string | null>(null);
 
   const renderBlockContent = (block: ContentBlock) => {
@@ -146,88 +146,88 @@ export default function A4Preview({
     );
   };
 
-  const renderPage = (pageIndex: number) => {
-    const columnClass = {
-      2: 'columns-2',
-      3: 'columns-3',
-      4: 'columns-4',
-    }[columns];
+  const columnClass = {
+    2: 'columns-2',
+    3: 'columns-3',
+    4: 'columns-4',
+  }[columns];
 
-    return (
-      <div className="a4-page bg-white shadow-lg rounded-sm overflow-hidden flex flex-col">
-        {/* Page header */}
-        <div className="text-center py-1 border-b border-gray-200">
-          <span className="text-[10px] text-gray-500">
-            {pageIndex === 0 ? 'Front' : 'Back'}
-          </span>
-        </div>
-        
-        {/* Page content with columns */}
-        <div className={`flex-1 p-3 ${columnClass} gap-3`}>
-          {pageIndex === 0 ? (
-            blocks.map(renderBlock)
-          ) : (
-            <div className="text-center text-gray-400 text-xs italic">
-              (Overflow content will appear here)
-            </div>
-          )}
-        </div>
-
-        {/* Abbreviations footer */}
-        {pageIndex === 0 && Object.keys(abbreviations).length > 0 && (
-          <div className="border-t border-gray-200 px-3 py-1 bg-gray-50">
-            <span className={`${fontSizeClasses[fontSize]} text-gray-600`}>
-              <strong>Abbr:</strong>{' '}
-              {Object.entries(abbreviations)
-                .map(([full, abbr]) => `${abbr}=${full}`)
-                .join('; ')}
-            </span>
+  const renderPage = (pageIndex: number, showBlocks: boolean) => (
+    <div 
+      className="a4-page bg-white shadow-lg flex flex-col border border-gray-300"
+      style={{
+        width: '210mm',
+        minHeight: '297mm',
+        transformOrigin: 'top center',
+        transform: `scale(${scale})`,
+      }}
+    >
+      {/* Page label */}
+      <div className="text-center py-1 border-b border-gray-200 bg-gray-50">
+        <span className="text-[10px] text-gray-500 font-medium">
+          {pageIndex === 0 ? 'FRONT' : 'BACK'}
+        </span>
+      </div>
+      
+      {/* Page content with columns */}
+      <div className={`flex-1 p-4 ${columnClass} gap-4 overflow-hidden`}>
+        {showBlocks ? (
+          blocks.map(renderBlock)
+        ) : (
+          <div className="h-full flex items-center justify-center text-gray-300 text-sm italic">
+            (overflow area)
           </div>
         )}
       </div>
-    );
-  };
+
+      {/* Abbreviations footer */}
+      {pageIndex === 0 && Object.keys(abbreviations).length > 0 && (
+        <div className="border-t border-gray-300 px-4 py-2 bg-gray-50 mt-auto">
+          <span className={`${fontSizeClasses[fontSize]} text-gray-600`}>
+            <strong>Abbr:</strong>{' '}
+            {Object.entries(abbreviations)
+              .map(([full, abbr]) => `${abbr}=${full}`)
+              .join('; ')}
+          </span>
+        </div>
+      )}
+    </div>
+  );
 
   return (
-    <div className="h-full flex flex-col bg-gray-200 p-4">
-      {/* Page navigation */}
-      <div className="flex items-center justify-center gap-4 mb-4">
-        <button
-          onClick={() => setCurrentPage(0)}
-          disabled={currentPage === 0}
-          className={`p-1 rounded ${currentPage === 0 ? 'text-gray-400' : 'text-gray-700 hover:bg-gray-300'}`}
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <span className="text-sm font-medium text-gray-700">
-          Page {currentPage + 1} of 2
-        </span>
-        <button
-          onClick={() => setCurrentPage(1)}
-          disabled={currentPage === 1}
-          className={`p-1 rounded ${currentPage === 1 ? 'text-gray-400' : 'text-gray-700 hover:bg-gray-300'}`}
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* A4 Paper Preview - maintains aspect ratio */}
-      <div className="flex-1 flex items-center justify-center overflow-hidden">
-        <div 
-          className="a4-container"
-          style={{
-            width: '100%',
-            maxWidth: '595px', // A4 width at 72dpi
-            aspectRatio: '210 / 297', // A4 ratio
-          }}
-        >
-          {renderPage(currentPage)}
+    <div className="h-full flex flex-col bg-gray-300">
+      {/* Toolbar */}
+      <div className="flex items-center justify-between px-4 py-2 bg-gray-200 border-b">
+        <div className="text-sm text-gray-600">
+          {blocks.length} blocks · {columns} columns
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setScale(s => Math.max(0.3, s - 0.1))}
+            className="p-1 hover:bg-gray-300 rounded"
+            title="Zoom out"
+          >
+            <ZoomOut className="w-4 h-4 text-gray-600" />
+          </button>
+          <span className="text-xs text-gray-500 w-12 text-center">
+            {Math.round(scale * 100)}%
+          </span>
+          <button
+            onClick={() => setScale(s => Math.min(1.5, s + 0.1))}
+            className="p-1 hover:bg-gray-300 rounded"
+            title="Zoom in"
+          >
+            <ZoomIn className="w-4 h-4 text-gray-600" />
+          </button>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="mt-4 text-center text-xs text-gray-500">
-        {blocks.length} blocks · {columns} columns · {fontSize} font
+      {/* A4 Papers - Side by Side */}
+      <div className="flex-1 overflow-auto p-4">
+        <div className="flex gap-6 justify-center items-start min-h-full">
+          {renderPage(0, true)}
+          {renderPage(1, false)}
+        </div>
       </div>
     </div>
   );
