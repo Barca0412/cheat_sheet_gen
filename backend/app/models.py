@@ -3,6 +3,36 @@ from pydantic import BaseModel, Field
 import uuid
 
 
+class HeightEstimateResponse(BaseModel):
+    """Height estimation for a single block"""
+    block_id: str
+    block_title: str
+    block_type: str
+    estimated_height: float
+    char_count: int
+    priority: str
+
+
+class CompressionSuggestionResponse(BaseModel):
+    """Suggestion for reducing content size"""
+    block_id: str
+    block_title: str
+    action: Literal['shorten', 'convert_pseudocode', 'delete', 'abbreviate']
+    description: str
+    estimated_savings: float
+    priority: str
+
+
+class OverflowAnalysisResponse(BaseModel):
+    """Complete overflow analysis result"""
+    total_estimated_height: float
+    capacity: float
+    overflow_percentage: float
+    is_overflowing: bool
+    block_heights: List[HeightEstimateResponse]
+    suggestions: List[CompressionSuggestionResponse]
+
+
 class ContentBlock(BaseModel):
     """Knowledge Block - The fundamental unit of the cheatsheet"""
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))

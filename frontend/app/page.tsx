@@ -1,18 +1,44 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import UploadZone from '@/components/UploadZone';
 import BlockStream from '@/components/BlockStream';
 import GlobalControls from '@/components/GlobalControls';
+import OverflowAlert from '@/components/OverflowAlert';
 import { cheatsheetApi } from '@/lib/api';
-import type { CheatsheetProject, ConcisenessLevel, ContentBlock, CheatsheetConfig } from '@/types';
-import { AlertCircle, CheckCircle } from 'lucide-react';
+import type { 
+  CheatsheetProject, 
+  ConcisenessLevel, 
+  ContentBlock, 
+  CheatsheetConfig,
+  OverflowAnalysis,
+  CompressionActionRequest
+} from '@/types';
+import { AlertCircle, CheckCircle, AlertTriangle } from 'lucide-react';
 
 export default function Home() {
   const [project, setProject] = useState<CheatsheetProject | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  
+  // Overflow management state
+  const [overflowAnalysis, setOverflowAnalysis] = useState<OverflowAnalysis | null>(null);
+  const [showOverflowAlert, setShowOverflowAlert] = useState(false);
+  const [isApplyingCompression, setIsApplyingCompression] = useState(false);
+
+  // Analyze overflow whenever project changes
+  const analyzeProjectOverflow = useCallback(async (proj: CheatsheetProject) => {
+    try {
+      const analysis = await cheatsheetApi.analyzeOverflow(proj);
+      setOverflowAnalysis(analysis);
+      if (analysis.is_overflowing) {
+        setShowOverflowAlert(true);
+      }
+    } catch (err) {
+      console.error('Failed to analyze overflow:', err);
+    }
+  }, []);
 
   const handleUpload = useCallback(async (file: File, concisenessLevel: ConcisenessLevel) => {
     setIsLoading(true);
@@ -23,23 +49,45 @@ export default function Home() {
       // Use the real parse endpoint
       const result = await cheatsheetApi.parsePDF(file, concisenessLevel);
       setProject(result);
+      // Analyze overflow after successful parse
+      await analyzeProjectOverflow(result);
     } catch (err: any) {
       console.error('Failed to parse PDF:', err);
       setError(err.response?.data?.detail || err.message || 'Failed to parse PDF');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [analyzeProjectOverflow]);
 
-  const handleBlockDelete = useCallback((blockId: string) => {
+  const handleBlockDelete = useCallback(async (blockId: string) => {
     if (!project) return;
     
     const updatedBlocks = project.blocks.filter(block => block.id !== blockId);
-    setProject({
+    const updatedProject = {
       ...project,
       blocks: updatedBlocks,
-    });
-  }, [project]);
+    };
+    setProject(updatedProject);
+    // Re-analyze overflow after deletion
+    await analyzeProjectOverflow(updatedProject);
+  }, [project, analyzeProjectOverflow]);
+
+  const handleApplyCompression = useCallback(async (actions: CompressionActionRequest[]) => {
+    if (!project) return;
+    
+    setIsApplyingCompression(true);
+    try {
+      const updatedProject = await cheatsheetApi.applyCompression(project, actions);
+      setProject(updatedProject);
+      setShowOverflowAlert(false);
+      // Re-analyze after compression
+      await analyzeProjectOverflow(updatedProject);
+    } catch (err) {
+      console.error('Failed to apply compression:', err);
+    } finally {
+      setIsApplyingCompression(false);
+    }
+  }, [project, analyzeProjectOverflow]);
 
   const handleConfigChange = useCallback((configUpdate: Partial<CheatsheetConfig>) => {
     if (!project) return;
@@ -53,10 +101,36 @@ export default function Home() {
     });
   }, [project]);
 
-  const handleExport = useCallback(() => {
-    // TODO: Implement LaTeX compilation and PDF export
-    alert('Export functionality will be implemented in Phase 4');
-  }, []);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const handleExport = useCallback(async () => {
+    if (!project) return;
+    
+    setIsExporting(true);
+    setExportError(null);
+    
+    try {
+      const pdfBlob = await cheatsheetApi.exportPDF(project);
+      
+      // Create download link
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${project.title.replace(/[^a-zA-Z0-9]/g, '_')}_cheatsheet.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      console.error('Export failed:', err);
+      const errorMsg = err.response?.data?.detail || err.message || 'Failed to export PDF';
+      setExportError(errorMsg);
+      alert(`Export failed: ${errorMsg}`);
+    } finally {
+      setIsExporting(false);
+    }
+  }, [project]);
 
   // Initial upload state
   if (!project && !isLoading && !error) {
@@ -108,14 +182,49 @@ export default function Home() {
   // Main editor view
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col">
+      {/* Overflow Alert Modal */}
+      {showOverflowAlert && overflowAnalysis && (
+        <OverflowAlert
+          analysis={overflowAnalysis}
+          onApply={handleApplyCompression}
+          onDismiss={() => setShowOverflowAlert(false)}
+          isApplying={isApplyingCompression}
+        />
+      )}
+
       {/* Header with title */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 px-6">
-        <div className="container mx-auto">
-          <h1 className="text-2xl font-bold">{project?.title || 'Cheatsheet'}</h1>
-          {uploadedFile && (
-            <p className="text-sm text-blue-100 mt-1">
-              Source: {uploadedFile.name}
-            </p>
+        <div className="container mx-auto flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">{project?.title || 'Cheatsheet'}</h1>
+            {uploadedFile && (
+              <p className="text-sm text-blue-100 mt-1">
+                Source: {uploadedFile.name}
+              </p>
+            )}
+          </div>
+          {/* Overflow indicator */}
+          {overflowAnalysis && (
+            <button
+              onClick={() => setShowOverflowAlert(true)}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                overflowAnalysis.is_overflowing
+                  ? 'bg-red-500/20 text-red-100 hover:bg-red-500/30'
+                  : 'bg-green-500/20 text-green-100 hover:bg-green-500/30'
+              }`}
+            >
+              {overflowAnalysis.is_overflowing ? (
+                <>
+                  <AlertTriangle className="w-4 h-4" />
+                  {overflowAnalysis.overflow_percentage.toFixed(0)}% Over
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="w-4 h-4" />
+                  {((overflowAnalysis.total_estimated_height / overflowAnalysis.capacity) * 100).toFixed(0)}% Used
+                </>
+              )}
+            </button>
           )}
         </div>
       </div>
@@ -126,6 +235,7 @@ export default function Home() {
           config={project.config}
           onConfigChange={handleConfigChange}
           onExport={handleExport}
+          isExporting={isExporting}
           abbreviations={project.abbreviation_map}
         />
       )}

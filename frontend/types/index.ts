@@ -61,3 +61,38 @@ export interface HealthResponse {
     model: string;
   };
 }
+
+// Overflow Analysis Types
+export type CompressionAction = 'shorten' | 'convert_pseudocode' | 'delete' | 'abbreviate';
+
+export interface HeightEstimate {
+  block_id: string;
+  block_title: string;
+  block_type: BlockType;
+  estimated_height: number;
+  char_count: number;
+  priority: Priority;
+}
+
+export interface CompressionSuggestion {
+  block_id: string;
+  block_title: string;
+  action: CompressionAction;
+  description: string;
+  estimated_savings: number;
+  priority: Priority;
+}
+
+export interface OverflowAnalysis {
+  total_estimated_height: number;
+  capacity: number;
+  overflow_percentage: number;
+  is_overflowing: boolean;
+  block_heights: HeightEstimate[];
+  suggestions: CompressionSuggestion[];
+}
+
+export interface CompressionActionRequest {
+  block_id: string;
+  action: CompressionAction;
+}

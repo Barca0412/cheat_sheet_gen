@@ -7,6 +7,7 @@ interface GlobalControlsProps {
   config: CheatsheetConfig;
   onConfigChange: (config: Partial<CheatsheetConfig>) => void;
   onExport?: () => void;
+  isExporting?: boolean;
   abbreviations: Record<string, string>;
 }
 
@@ -14,6 +15,7 @@ export default function GlobalControls({
   config,
   onConfigChange,
   onExport,
+  isExporting = false,
   abbreviations,
 }: GlobalControlsProps) {
   const abbreviationCount = Object.keys(abbreviations).length;
@@ -92,10 +94,20 @@ export default function GlobalControls({
             {onExport && (
               <button
                 onClick={onExport}
-                className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors"
+                disabled={isExporting}
+                className="flex items-center gap-2 bg-green-500 hover:bg-green-600 disabled:bg-green-400 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg transition-colors"
               >
-                <Download className="w-4 h-4" />
-                Export PDF
+                {isExporting ? (
+                  <>
+                    <span className="animate-spin">⟳</span>
+                    Exporting...
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4" />
+                    Export PDF
+                  </>
+                )}
               </button>
             )}
           </div>

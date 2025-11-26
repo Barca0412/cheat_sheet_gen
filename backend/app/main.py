@@ -1,12 +1,18 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from typing import Optional
+from fastapi.responses import JSONResponse, Response
+from typing import Optional, List
+from pydantic import BaseModel
 import os
 from dotenv import load_dotenv
 
-from app.models import CheatsheetProject, ContentBlock, CheatsheetConfig
+from app.models import (
+    CheatsheetProject, ContentBlock, CheatsheetConfig,
+    OverflowAnalysisResponse, HeightEstimateResponse, CompressionSuggestionResponse
+)
 from app.core.parser import parse_pdf_to_cheatsheet
+from app.core.overflow import analyze_overflow, apply_compression_action
+from app.core.renderer import compile_pdf, render_preview_latex, check_xelatex_available
 
 load_dotenv()
 
@@ -153,15 +159,161 @@ async def parse_pdf_mock(
     )
 
 
+@app.post("/analyze-overflow", response_model=OverflowAnalysisResponse)
+async def analyze_project_overflow(project: CheatsheetProject):
+    """
+    Analyze whether the cheatsheet content exceeds page capacity.
+    
+    Returns:
+        OverflowAnalysisResponse with:
+        - Total estimated height vs capacity
+        - Per-block height breakdown
+        - Compression suggestions if overflowing
+    """
+    try:
+        analysis = analyze_overflow(project)
+        
+        return OverflowAnalysisResponse(
+            total_estimated_height=analysis.total_estimated_height,
+            capacity=analysis.capacity,
+            overflow_percentage=analysis.overflow_percentage,
+            is_overflowing=analysis.is_overflowing,
+            block_heights=[
+                HeightEstimateResponse(
+                    block_id=bh.block_id,
+                    block_title=bh.block_title,
+                    block_type=bh.block_type,
+                    estimated_height=bh.estimated_height,
+                    char_count=bh.char_count,
+                    priority=bh.priority
+                )
+                for bh in analysis.block_heights
+            ],
+            suggestions=[
+                CompressionSuggestionResponse(
+                    block_id=s.block_id,
+                    block_title=s.block_title,
+                    action=s.action,
+                    description=s.description,
+                    estimated_savings=s.estimated_savings,
+                    priority=s.priority
+                )
+                for s in analysis.suggestions
+            ]
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to analyze overflow: {str(e)}")
+
+
+class CompressionRequest(BaseModel):
+    project: CheatsheetProject
+    actions: List[dict]
+
+
+@app.post("/apply-compression", response_model=CheatsheetProject)
+async def apply_compression_suggestions(request: CompressionRequest):
+    """
+    Apply selected compression actions to blocks.
+    
+    Args:
+        request: Contains project and list of actions to apply
+    
+    Returns:
+        Updated CheatsheetProject with compressions applied
+    """
+    try:
+        project = request.project
+        actions = request.actions
+        
+        # Create a lookup for blocks
+        block_lookup = {block.id: block for block in project.blocks}
+        
+        # Apply each action
+        for action_item in actions:
+            block_id = action_item.get('block_id')
+            action = action_item.get('action')
+            
+            if block_id in block_lookup:
+                block_lookup[block_id] = apply_compression_action(
+                    block_lookup[block_id], 
+                    action
+                )
+        
+        # Filter out deleted blocks and rebuild list
+        updated_blocks = [
+            block for block in block_lookup.values()
+            if not block.is_flagged_for_deletion
+        ]
+        
+        project.blocks = updated_blocks
+        return project
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to apply compression: {str(e)}")
+
+
+@app.post("/export-pdf")
+async def export_pdf(project: CheatsheetProject):
+    """
+    Export CheatsheetProject to PDF.
+    
+    Renders the project using LaTeX and compiles to PDF.
+    Requires XeLaTeX to be installed on the system.
+    
+    Returns:
+        PDF file as binary response
+    """
+    try:
+        pdf_bytes = compile_pdf(project)
+        
+        # Generate filename from project title
+        safe_title = "".join(c for c in project.title if c.isalnum() or c in (' ', '-', '_'))
+        filename = f"{safe_title[:50]}_cheatsheet.pdf"
+        
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"'
+            }
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {str(e)}")
+
+
+@app.post("/preview-latex")
+async def preview_latex(project: CheatsheetProject):
+    """
+    Preview the generated LaTeX source without compilation.
+    
+    Useful for debugging or manual editing.
+    
+    Returns:
+        LaTeX source code as plain text
+    """
+    try:
+        latex_source = render_preview_latex(project)
+        return Response(
+            content=latex_source,
+            media_type="text/plain; charset=utf-8"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to render LaTeX: {str(e)}")
+
+
 @app.get("/health")
 async def health_check():
     """Detailed health check"""
+    xelatex_available = check_xelatex_available()
     return {
         "status": "healthy",
         "components": {
             "api": "ok",
             "llm_configured": bool(os.getenv("ARK_API_KEY")),
-            "model": os.getenv("ARK_MODEL_NAME", "not_configured")
+            "model": os.getenv("ARK_MODEL_NAME", "not_configured"),
+            "xelatex_available": xelatex_available
         }
     }
 
