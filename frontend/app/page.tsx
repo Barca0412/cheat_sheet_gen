@@ -6,6 +6,7 @@ import A4Preview from '@/components/A4Preview';
 import GlobalControls from '@/components/GlobalControls';
 import OverflowAlert from '@/components/OverflowAlert';
 import AgentProcessingLog, { ProcessingStage } from '@/components/AgentProcessingLog';
+import { SettingsModal, SettingsButton, getStoredSettings, type APISettings } from '@/components/SettingsModal';
 import { cheatsheetApi } from '@/lib/api';
 import type { 
   CheatsheetProject, 
@@ -21,6 +22,13 @@ export default function Home() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploadedFileNames, setUploadedFileNames] = useState<string[]>([]);
+  const [showSettings, setShowSettings] = useState(false);
+  const [apiSettings, setApiSettings] = useState<APISettings | null>(null);
+
+  // Load settings on mount
+  useEffect(() => {
+    setApiSettings(getStoredSettings());
+  }, []);
   
   // Processing stage for visualization
   const [processingStage, setProcessingStage] = useState<ProcessingStage>('uploading');
@@ -229,6 +237,16 @@ export default function Home() {
   if (!project) {
     return (
       <main className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        {/* Settings Button */}
+        <SettingsButton onClick={() => setShowSettings(true)} />
+        
+        {/* Settings Modal */}
+        <SettingsModal
+          isOpen={showSettings}
+          onClose={() => setShowSettings(false)}
+          onSave={setApiSettings}
+        />
+
         {error && (
           <div className="fixed top-4 left-1/2 -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 z-50">
             <AlertCircle className="w-5 h-5" />

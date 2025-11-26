@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from typing import Optional, List
@@ -15,6 +15,10 @@ from app.core.overflow import analyze_overflow, apply_compression_action
 from app.core.renderer import compile_pdf, render_preview_latex, check_xelatex_available
 
 load_dotenv()
+
+# Built-in API key for demo access
+BUILTIN_API_KEY = os.getenv("BUILTIN_OPENAI_API_KEY", "")
+BUILTIN_BASE_URL = os.getenv("BUILTIN_OPENAI_BASE_URL", "https://api.openai.com/v1")
 
 app = FastAPI(
     title="Exam God Cheatsheet API",
@@ -164,7 +168,11 @@ async def parse_multi_pdfs(
     slides: List[UploadFile] = File(default=[]),
     exams: List[UploadFile] = File(default=[]),
     notes: List[UploadFile] = File(default=[]),
-    conciseness_level: str = Form(default="telegraphic")
+    conciseness_level: str = Form(default="telegraphic"),
+    x_use_builtin_key: Optional[str] = Header(default=None, alias="X-Use-Builtin-Key"),
+    x_openai_base_url: Optional[str] = Header(default=None, alias="X-OpenAI-Base-URL"),
+    x_openai_api_key: Optional[str] = Header(default=None, alias="X-OpenAI-API-Key"),
+    x_model_name: Optional[str] = Header(default=None, alias="X-Model-Name"),
 ):
     """
     Parse multiple categorized PDF files into a single CheatsheetProject.
@@ -174,6 +182,10 @@ async def parse_multi_pdfs(
         exams: Past exam papers (marked high priority)
         notes: Personal notes/summaries
         conciseness_level: 'verbose' or 'telegraphic'
+        x_use_builtin_key: If 'true', use built-in API key
+        x_openai_base_url: Custom OpenAI-compatible API base URL
+        x_openai_api_key: Custom API key
+        x_model_name: Model to use
     
     Returns:
         CheatsheetProject with AI-structured knowledge blocks
@@ -183,6 +195,29 @@ async def parse_multi_pdfs(
         raise HTTPException(
             status_code=400,
             detail="conciseness_level must be 'verbose' or 'telegraphic'"
+        )
+    
+    # Determine API settings
+    if x_use_builtin_key == 'true' and BUILTIN_API_KEY:
+        api_base_url = BUILTIN_BASE_URL
+        api_key = BUILTIN_API_KEY
+        print("🔑 Using built-in API key")
+    elif x_openai_api_key:
+        api_base_url = x_openai_base_url or "https://api.openai.com/v1"
+        api_key = x_openai_api_key
+        print(f"🔑 Using custom API key with base URL: {api_base_url}")
+    else:
+        # Fall back to environment variables
+        api_base_url = os.getenv("ARK_BASE_URL", "https://api.openai.com/v1")
+        api_key = os.getenv("ARK_API_KEY", "")
+        print("🔑 Using environment API key")
+    
+    model_name = x_model_name or os.getenv("ARK_MODEL_NAME", "gpt-4o-mini")
+    
+    if not api_key:
+        raise HTTPException(
+            status_code=400,
+            detail="No API key configured. Please set up API key in Settings or use a demo key."
         )
     
     # Collect all valid PDF files
@@ -213,13 +248,17 @@ async def parse_multi_pdfs(
         )
     
     print(f"📚 Processing {total_files} files: {len(slides_data)} slides, {len(exams_data)} exams, {len(notes_data)} notes")
+    print(f"🤖 Model: {model_name}")
     
     try:
         project = await parse_multi_pdfs_to_cheatsheet(
             slides=slides_data,
             exams=exams_data,
             notes=notes_data,
-            conciseness_level=conciseness_level
+            conciseness_level=conciseness_level,
+            api_base_url=api_base_url,
+            api_key=api_key,
+            model_name=model_name
         )
         return project
         

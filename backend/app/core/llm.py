@@ -7,21 +7,39 @@ load_dotenv()
 
 
 class DoubaoClient:
-    """Wrapper for Doubao LLM API using OpenAI-compatible interface"""
+    """Wrapper for LLM API using OpenAI-compatible interface"""
     
-    def __init__(self):
-        self.base_url = os.getenv("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3")
-        self.api_key = os.getenv("ARK_API_KEY")
-        self.model_name = os.getenv("ARK_MODEL_NAME", "doubao-seed-1-6-251015")
+    def __init__(
+        self,
+        base_url: Optional[str] = None,
+        api_key: Optional[str] = None,
+        model_name: Optional[str] = None
+    ):
+        self.base_url = base_url or os.getenv("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3")
+        self.api_key = api_key or os.getenv("ARK_API_KEY")
+        self.model_name = model_name or os.getenv("ARK_MODEL_NAME", "doubao-seed-1-6-251015")
         self.reasoning_effort = os.getenv("ARK_REASONING_EFFORT", "medium")
         
         if not self.api_key:
-            raise ValueError("ARK_API_KEY not found in environment variables")
+            raise ValueError("API key not found - please configure in Settings or set ARK_API_KEY environment variable")
         
         self.client = OpenAI(
             base_url=self.base_url,
             api_key=self.api_key,
         )
+
+
+def create_llm_client(
+    base_url: Optional[str] = None,
+    api_key: Optional[str] = None,
+    model_name: Optional[str] = None
+) -> DoubaoClient:
+    """Factory function to create LLM client with custom settings"""
+    return DoubaoClient(
+        base_url=base_url,
+        api_key=api_key,
+        model_name=model_name
+    )
     
     def chat_completion(
         self,

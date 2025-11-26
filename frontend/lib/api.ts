@@ -6,6 +6,7 @@ import type {
   OverflowAnalysis,
   CompressionActionRequest
 } from '@/types';
+import { getStoredSettings } from '@/components/SettingsModal';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -16,6 +17,23 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+// Helper to get API settings headers
+function getAPIHeaders(): Record<string, string> {
+  const settings = getStoredSettings();
+  const headers: Record<string, string> = {};
+  
+  if (settings.useBuiltinKey) {
+    headers['X-Use-Builtin-Key'] = 'true';
+  } else if (settings.apiKey) {
+    headers['X-OpenAI-Base-URL'] = settings.baseUrl;
+    headers['X-OpenAI-API-Key'] = settings.apiKey;
+  }
+  
+  headers['X-Model-Name'] = settings.modelName;
+  
+  return headers;
+}
 
 export const cheatsheetApi = {
   /**
@@ -40,6 +58,7 @@ export const cheatsheetApi = {
     const response = await api.post<CheatsheetProject>('/parse', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
+        ...getAPIHeaders(),
       },
       timeout: 300000, // 5 minutes for large PDFs
     });
@@ -88,6 +107,7 @@ export const cheatsheetApi = {
     const response = await api.post<CheatsheetProject>('/parse-multi', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
+        ...getAPIHeaders(),
       },
       timeout: 600000, // 10 minutes for multiple large files
     });

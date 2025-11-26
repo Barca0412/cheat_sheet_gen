@@ -7,7 +7,7 @@ import json
 import re
 from typing import List, Dict, Any, Optional
 from ..models import CheatsheetProject, ContentBlock, CheatsheetConfig
-from .llm import doubao_client
+from .llm import create_llm_client
 
 
 def extract_pdf_text(pdf_bytes: bytes) -> str:
@@ -414,13 +414,25 @@ async def parse_multi_pdfs_to_cheatsheet(
     slides: List[tuple],  # List of (filename, bytes)
     exams: List[tuple],
     notes: List[tuple],
-    conciseness_level: str = "telegraphic"
+    conciseness_level: str = "telegraphic",
+    api_base_url: Optional[str] = None,
+    api_key: Optional[str] = None,
+    model_name: Optional[str] = None
 ) -> CheatsheetProject:
     """
     Parse multiple categorized PDFs into a single CheatsheetProject.
     
     Exam papers get [EXAM] prefix to signal higher priority to LLM.
     All text is merged before LLM processing.
+    
+    Args:
+        slides: List of (filename, bytes) for course slides
+        exams: List of (filename, bytes) for past exams
+        notes: List of (filename, bytes) for personal notes
+        conciseness_level: 'verbose' or 'telegraphic'
+        api_base_url: Optional custom API base URL
+        api_key: Optional custom API key
+        model_name: Optional custom model name
     """
     all_text_parts = []
     all_filenames = []
@@ -490,7 +502,13 @@ This content comes from MULTIPLE sources (slides, exams, notes).
     ]
     
     try:
-        llm_response = doubao_client.chat_completion_sync(
+        # Create LLM client with provided settings
+        llm_client = create_llm_client(
+            base_url=api_base_url,
+            api_key=api_key,
+            model_name=model_name
+        )
+        llm_response = llm_client.chat_completion_sync(
             messages=messages,
             temperature=0.3,
             max_tokens=8000,
