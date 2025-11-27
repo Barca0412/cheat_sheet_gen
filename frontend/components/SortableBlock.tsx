@@ -143,20 +143,17 @@ export function SortableBlock({ block, fontSize, onDelete, isDragOverlay = false
     <div
       ref={setNodeRef}
       style={{ ...style, ...overlayStyle }}
-      className={`relative group ${isDragOverlay ? 'cursor-grabbing' : ''}`}
+      className={`relative group ${isDragging ? 'cursor-grabbing' : 'cursor-grab'} ${isDragOverlay ? 'cursor-grabbing' : ''}`}
+      {...attributes}
+      {...listeners}
     >
       {/* Drag Handle + Title Row */}
       {block.title && (
         <div className={`font-bold ${fontSizeClasses[fontSize]} text-gray-900 mb-0.5 flex items-center gap-1`}>
-          {/* Drag Handle */}
-          <button
-            {...attributes}
-            {...listeners}
-            className="cursor-grab active:cursor-grabbing p-0.5 -ml-1 opacity-0 group-hover:opacity-60 hover:!opacity-100 transition-opacity touch-none"
-            title="Drag to reorder"
-          >
+          {/* Drag Handle Icon */}
+          <div className="p-0.5 -ml-1 opacity-0 group-hover:opacity-60 transition-opacity">
             <GripVertical className="w-3 h-3 text-gray-400" />
-          </button>
+          </div>
           
           <span className="flex-1">{block.title}</span>
           
