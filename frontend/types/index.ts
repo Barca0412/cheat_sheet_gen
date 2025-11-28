@@ -3,6 +3,7 @@
 export type BlockType = "text" | "code" | "table" | "equation" | "list";
 export type Priority = "high" | "medium" | "low";
 export type ConcisenessLevel = "verbose" | "telegraphic";
+export type PDFParser = "paddle" | "pymupdf";
 export type LayoutColumns = 2 | 3 | 4;
 export type FontSize = "small" | "medium" | "large";
 
@@ -32,6 +33,7 @@ export interface ContentBlock {
   // UI State
   is_flagged_for_deletion: boolean;
   suggestion_note?: string;
+  isNew?: boolean; // For Supply Drop animation
 }
 
 export interface CheatsheetConfig {

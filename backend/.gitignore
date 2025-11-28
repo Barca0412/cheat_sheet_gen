@@ -33,6 +33,11 @@ outputs/
 *.pdf
 *.tex
 
+# RAG Knowledge Base
+chroma_db/
+static/media/*.jpg
+static/media/*.png
+
 # IDE
 .vscode/
 .idea/

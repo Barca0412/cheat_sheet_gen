@@ -5,18 +5,28 @@ import MultiUploadZone, { UploadedFiles } from '@/components/MultiUploadZone';
 import A4Preview from '@/components/A4Preview';
 import GlobalControls from '@/components/GlobalControls';
 import OverflowAlert from '@/components/OverflowAlert';
-import AgentProcessingLog, { ProcessingStage } from '@/components/AgentProcessingLog';
+import ProcessingDashboard from '@/components/ProcessingDashboard';
 import { SettingsModal, SettingsButton, getStoredSettings, type APISettings } from '@/components/SettingsModal';
 import { cheatsheetApi } from '@/lib/api';
 import type { 
   CheatsheetProject, 
   ContentBlock,
-  ConcisenessLevel, 
+  ConcisenessLevel,
+  PDFParser,
   CheatsheetConfig,
   OverflowAnalysis,
   CompressionActionRequest
 } from '@/types';
-import { AlertCircle, CheckCircle, AlertTriangle, ArrowLeft } from 'lucide-react';
+import type {
+  AgentType,
+  ProcessingStats,
+  FileStatus,
+  GhostBlock,
+  StreamEvent
+} from '@/types/streaming';
+import { AlertCircle, CheckCircle, AlertTriangle, ArrowLeft, Plus } from 'lucide-react';
+import Image from 'next/image';
+import AddFilesModal from '@/components/AddFilesModal';
 
 export default function Home() {
   const [project, setProject] = useState<CheatsheetProject | null>(null);
@@ -25,15 +35,31 @@ export default function Home() {
   const [uploadedFileNames, setUploadedFileNames] = useState<string[]>([]);
   const [showSettings, setShowSettings] = useState(false);
   const [apiSettings, setApiSettings] = useState<APISettings | null>(null);
+  const [showAddFilesModal, setShowAddFilesModal] = useState(false);
 
   // Load settings on mount
   useEffect(() => {
     setApiSettings(getStoredSettings());
   }, []);
   
-  // Processing stage for visualization
-  const [processingStage, setProcessingStage] = useState<ProcessingStage>('uploading');
-  const [processingProgress, setProcessingProgress] = useState(0);
+  // Streaming dashboard state
+  const [activeAgent, setActiveAgent] = useState<AgentType | null>(null);
+  const [streamStats, setStreamStats] = useState<ProcessingStats>({
+    pages_scanned: 0,
+    formulas_detected: 0,
+    chunks_embedded: 0,
+    blocks_generated: 0,
+    exam_refs: 0,
+  });
+  const [streamLogs, setStreamLogs] = useState<Array<{
+    id: number;
+    message: string;
+    level: 'info' | 'success' | 'warning' | 'error';
+    timestamp: Date;
+  }>>([]);
+  const [fileStatuses, setFileStatuses] = useState<FileStatus[]>([]);
+  const [ghostBlocks, setGhostBlocks] = useState<GhostBlock[]>([]);
+  const logIdRef = useRef(0);
   
   // Overflow management state
   const [overflowAnalysis, setOverflowAnalysis] = useState<OverflowAnalysis | null>(null);
@@ -53,8 +79,69 @@ export default function Home() {
     }
   }, []);
 
-  // Main upload handler
-  const handleStartAnalysis = useCallback(async (files: UploadedFiles, concisenessLevel: ConcisenessLevel) => {
+  // Stream event handler
+  const handleStreamEvent = useCallback((event: StreamEvent) => {
+    switch (event.type) {
+      case 'log':
+        setStreamLogs(prev => [...prev, {
+          id: logIdRef.current++,
+          message: event.message,
+          level: event.level,
+          timestamp: new Date(),
+        }]);
+        break;
+      
+      case 'phase':
+        if (event.status === 'started') {
+          setActiveAgent(event.agent);
+        } else if (event.status === 'completed') {
+          // Agent completed, will be set to next or null
+        }
+        break;
+      
+      case 'stat_update':
+        setStreamStats(prev => ({
+          ...prev,
+          [event.key]: event.value,
+        }));
+        break;
+      
+      case 'file_progress':
+        setFileStatuses(prev => {
+          const existing = prev.find(f => f.filename === event.filename);
+          if (existing) {
+            return prev.map(f => 
+              f.filename === event.filename 
+                ? { ...f, ...event }
+                : f
+            );
+          } else {
+            return [...prev, event];
+          }
+        });
+        break;
+      
+      case 'block_preview':
+        setGhostBlocks(prev => [...prev, {
+          id: `ghost-${Date.now()}-${prev.length}`,
+          block_type: event.block_type,
+          title: event.title,
+          priority: event.priority,
+        }]);
+        break;
+      
+      case 'error':
+        setError(event.message);
+        break;
+      
+      case 'result':
+        // Final result handled by the API call return value
+        break;
+    }
+  }, []);
+
+  // Main upload handler - now using streaming
+  const handleStartAnalysis = useCallback(async (files: UploadedFiles, concisenessLevel: ConcisenessLevel, pdfParser: PDFParser) => {
     // Collect all file names
     const allNames = [
       ...files.slides.map(f => f.name),
@@ -63,55 +150,58 @@ export default function Home() {
     ];
     setUploadedFileNames(allNames);
     
+    // Reset streaming state
     setIsProcessing(true);
     setError(null);
-    setProcessingStage('uploading');
-    setProcessingProgress(5);
+    setActiveAgent(null);
+    setStreamStats({
+      pages_scanned: 0,
+      formulas_detected: 0,
+      chunks_embedded: 0,
+      blocks_generated: 0,
+      exam_refs: 0,
+    });
+    setStreamLogs([]);
+    setFileStatuses([]);
+    setGhostBlocks([]);
+    logIdRef.current = 0;
+
+    // Initialize file statuses as pending
+    const initialStatuses: FileStatus[] = [
+      ...files.slides.map(f => ({ filename: f.name, source_type: 'slides' as const, status: 'pending' as const, pages: 0, formulas: 0 })),
+      ...files.exams.map(f => ({ filename: f.name, source_type: 'exams' as const, status: 'pending' as const, pages: 0, formulas: 0 })),
+      ...files.notes.map(f => ({ filename: f.name, source_type: 'notes' as const, status: 'pending' as const, pages: 0, formulas: 0 })),
+    ];
+    setFileStatuses(initialStatuses);
 
     try {
-      // Simulate stage progression
-      await new Promise(r => setTimeout(r, 500));
-      setProcessingStage('extracting');
-      setProcessingProgress(15);
+      // Use streaming API
+      const result = await cheatsheetApi.parseMultiPDFsStream(
+        files,
+        concisenessLevel,
+        handleStreamEvent,
+        true, // useRag
+        pdfParser
+      );
       
-      await new Promise(r => setTimeout(r, 1000));
-      setProcessingStage('analyzing');
-      setProcessingProgress(30);
-      
-      // Start progress simulation during LLM call
-      const progressInterval = setInterval(() => {
-        setProcessingProgress(p => Math.min(p + 2, 85));
-      }, 2000);
-      
-      // Call API
-      const result = await cheatsheetApi.parseMultiPDFs(files, concisenessLevel);
-      
-      clearInterval(progressInterval);
-      setProcessingStage('structuring');
-      setProcessingProgress(90);
-      
-      await new Promise(r => setTimeout(r, 500));
-      setProcessingStage('finalizing');
-      setProcessingProgress(95);
-      
-      await new Promise(r => setTimeout(r, 500));
-      setProcessingStage('complete');
-      setProcessingProgress(100);
-      
-      // Wait a moment to show completion
-      await new Promise(r => setTimeout(r, 1000));
-      
-      setProject(result);
-      await analyzeProjectOverflow(result);
+      if (result) {
+        // Small delay to show completion state
+        await new Promise(r => setTimeout(r, 500));
+        setActiveAgent(null);
+        
+        setProject(result);
+        await analyzeProjectOverflow(result);
+      } else {
+        setError('No result received from processing');
+      }
       
     } catch (err: any) {
       console.error('Failed to parse PDFs:', err);
-      setProcessingStage('error');
-      setError(err.response?.data?.detail || err.message || 'Failed to process files');
+      setError(err.message || 'Failed to process files');
     } finally {
       setIsProcessing(false);
     }
-  }, [analyzeProjectOverflow]);
+  }, [analyzeProjectOverflow, handleStreamEvent]);
 
   const handleBlockDelete = useCallback(async (blockId: string) => {
     if (!project) return;
@@ -134,6 +224,32 @@ export default function Home() {
     };
     setProject(updatedProject);
     await analyzeProjectOverflow(updatedProject);
+  }, [project, analyzeProjectOverflow]);
+
+  // Handle new blocks from incremental upload (Supply Drop)
+  const handleNewBlocks = useCallback((newBlocks: ContentBlock[]) => {
+    if (!project) return;
+
+    // Add new blocks with isNew flag
+    const blocksWithFlag = newBlocks.map(b => ({ ...b, isNew: true }));
+    
+    const updatedProject = {
+      ...project,
+      blocks: [...project.blocks, ...blocksWithFlag],
+    };
+    setProject(updatedProject);
+    analyzeProjectOverflow(updatedProject);
+
+    // Remove isNew flag after animation completes (5 seconds)
+    setTimeout(() => {
+      setProject(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          blocks: prev.blocks.map(b => ({ ...b, isNew: false })),
+        };
+      });
+    }, 5000);
   }, [project, analyzeProjectOverflow]);
 
   const handleApplyCompression = useCallback(async (actions: CompressionActionRequest[]) => {
@@ -229,18 +345,29 @@ export default function Home() {
     setError(null);
     setUploadedFileNames([]);
     setOverflowAnalysis(null);
-    setProcessingStage('uploading');
-    setProcessingProgress(0);
+    setActiveAgent(null);
+    setStreamStats({
+      pages_scanned: 0,
+      formulas_detected: 0,
+      chunks_embedded: 0,
+      blocks_generated: 0,
+      exam_refs: 0,
+    });
+    setStreamLogs([]);
+    setFileStatuses([]);
+    setGhostBlocks([]);
   }, []);
 
-  // Processing overlay
+  // Processing overlay - now using streaming dashboard
   if (isProcessing) {
     return (
-      <AgentProcessingLog
-        stage={processingStage}
-        fileNames={uploadedFileNames}
-        progress={processingProgress}
-        error={error || undefined}
+      <ProcessingDashboard
+        activeAgent={activeAgent}
+        stats={streamStats}
+        logs={streamLogs}
+        files={fileStatuses}
+        ghostBlocks={ghostBlocks}
+        error={error}
       />
     );
   }
@@ -266,7 +393,17 @@ export default function Home() {
             <button onClick={() => setError(null)} className="ml-2 hover:opacity-80">×</button>
           </div>
         )}
-        <MultiUploadZone onStartAnalysis={handleStartAnalysis} />
+        <div className="flex flex-col items-center gap-6">
+          <Image
+            src="/logo_cheat_sheet_gen.png"
+            alt="Cheat Sheet Generator Logo"
+            width={240}
+            height={240}
+            className="drop-shadow-lg"
+            priority
+          />
+          <MultiUploadZone onStartAnalysis={handleStartAnalysis} />
+        </div>
       </main>
     );
   }
@@ -302,29 +439,40 @@ export default function Home() {
               </p>
             </div>
           </div>
-          {/* Overflow indicator */}
-          {overflowAnalysis && (
+          <div className="flex items-center gap-3">
+            {/* Add Material Button */}
             <button
-              onClick={() => setShowOverflowAlert(true)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                overflowAnalysis.is_overflowing
-                  ? 'bg-red-500/20 text-red-100 hover:bg-red-500/30'
-                  : 'bg-green-500/20 text-green-100 hover:bg-green-500/30'
-              }`}
+              onClick={() => setShowAddFilesModal(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-medium transition-colors shadow-lg"
             >
-              {overflowAnalysis.is_overflowing ? (
-                <>
-                  <AlertTriangle className="w-4 h-4" />
-                  {overflowAnalysis.overflow_percentage.toFixed(0)}% Over
-                </>
-              ) : (
-                <>
-                  <CheckCircle className="w-4 h-4" />
-                  {((overflowAnalysis.total_estimated_height / overflowAnalysis.capacity) * 100).toFixed(0)}% Used
-                </>
-              )}
+              <Plus className="w-4 h-4" />
+              <span>Add Material</span>
             </button>
-          )}
+
+            {/* Overflow indicator */}
+            {overflowAnalysis && (
+              <button
+                onClick={() => setShowOverflowAlert(true)}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  overflowAnalysis.is_overflowing
+                    ? 'bg-red-500/20 text-red-100 hover:bg-red-500/30'
+                    : 'bg-green-500/20 text-green-100 hover:bg-green-500/30'
+                }`}
+              >
+                {overflowAnalysis.is_overflowing ? (
+                  <>
+                    <AlertTriangle className="w-4 h-4" />
+                    {overflowAnalysis.overflow_percentage.toFixed(0)}% Over
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4" />
+                    {((overflowAnalysis.total_estimated_height / overflowAnalysis.capacity) * 100).toFixed(0)}% Used
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -360,6 +508,16 @@ export default function Home() {
           abbreviations={project.abbreviation_map}
         />
       </div>
+
+      {/* Add Files Modal (Supply Drop) */}
+      <AddFilesModal
+        isOpen={showAddFilesModal}
+        onClose={() => setShowAddFilesModal(false)}
+        projectId={project.project_id}
+        existingBlockTitles={project.blocks.map(b => b.title || '').filter(Boolean)}
+        concisenessLevel={project.config.conciseness_level}
+        onNewBlocks={handleNewBlocks}
+      />
     </div>
   );
 }

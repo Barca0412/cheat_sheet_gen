@@ -17,6 +17,13 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: "Exam God Cheatsheet Generator",
   description: "AI-powered exam cheatsheet generation from PDF materials",
+  icons: {
+    icon: [
+      { url: "/logo_cheat_sheet_gen.png", sizes: "32x32" },
+      { url: "/logo_cheat_sheet_gen.png", sizes: "192x192" },
+    ],
+    apple: { url: "/logo_cheat_sheet_gen.png", sizes: "180x180" },
+  },
 };
 
 export default function RootLayout({

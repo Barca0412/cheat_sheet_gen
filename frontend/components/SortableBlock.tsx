@@ -2,6 +2,7 @@
 
 import { useSortable } from '@dnd-kit/sortable';
 import { Trash2, GripVertical } from 'lucide-react';
+import { motion } from 'framer-motion';
 import type { ContentBlock } from '@/types';
 import ReactMarkdown from 'react-markdown';
 
@@ -139,14 +140,49 @@ export function SortableBlock({ block, fontSize, onDelete, isDragOverlay = false
     }
   };
 
+  // Supply Drop animation for new blocks
+  const supplyDropAnimation = block.isNew ? {
+    initial: { y: 50, opacity: 0, scale: 0.9 },
+    animate: { 
+      y: 0, 
+      opacity: 1, 
+      scale: 1,
+    },
+    transition: { 
+      type: 'spring' as const, 
+      stiffness: 400, 
+      damping: 25,
+      delay: 0.1
+    }
+  } : {};
+
   return (
-    <div
+    <motion.div
       ref={setNodeRef}
       style={{ ...style, ...overlayStyle }}
       className={`relative group ${isDragging ? 'cursor-grabbing' : 'cursor-grab'} ${isDragOverlay ? 'cursor-grabbing' : ''}`}
+      initial={block.isNew ? supplyDropAnimation.initial : false}
+      animate={block.isNew ? supplyDropAnimation.animate : undefined}
+      transition={block.isNew ? supplyDropAnimation.transition : undefined}
       {...attributes}
       {...listeners}
     >
+      {/* Gold Glow Effect for New Blocks */}
+      {block.isNew && (
+        <motion.div
+          className="absolute inset-0 rounded-lg pointer-events-none z-10"
+          initial={{ boxShadow: '0 0 0 0 rgba(245, 158, 11, 0.8)' }}
+          animate={{ 
+            boxShadow: [
+              '0 0 0 0 rgba(245, 158, 11, 0.8)',
+              '0 0 20px 8px rgba(245, 158, 11, 0.4)',
+              '0 0 0 0 rgba(245, 158, 11, 0)'
+            ]
+          }}
+          transition={{ duration: 1.5, repeat: 2, ease: 'easeOut' }}
+        />
+      )}
+
       {/* Drag Handle + Title Row */}
       {block.title && (
         <div className={`font-bold ${fontSizeClasses[fontSize]} text-gray-900 mb-0.5 flex items-center gap-1`}>
@@ -173,7 +209,7 @@ export function SortableBlock({ block, fontSize, onDelete, isDragOverlay = false
       
       {/* Block Content */}
       {renderBlockContent()}
-    </div>
+    </motion.div>
   );
 }
 

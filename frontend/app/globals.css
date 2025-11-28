@@ -24,6 +24,16 @@
   --sp-sage: #7a9a88;
   --sp-sepia: #2a3640;
   
+  /* Cognitive Refinery Colors */
+  --cr-dark-green: #0f1c15;
+  --cr-mid-green: #1a2f22;
+  --cr-light-green: #2a4a35;
+  --cr-gold: #d4af37;
+  --cr-cream: #f5f0e6;
+  --cr-success: #4ade80;
+  --cr-error: #ef4444;
+  --cr-warning: #fbbf24;
+  
   /* Fonts */
   --font-display: var(--font-crimson), 'Crimson Pro', Georgia, serif;
   --font-tech: var(--font-space), 'Space Grotesk', monospace;

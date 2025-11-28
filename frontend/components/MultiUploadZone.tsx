@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { Presentation, FileText, BookOpen, X, Upload, Sparkles } from 'lucide-react';
-import type { ConcisenessLevel } from '@/types';
+import type { ConcisenessLevel, PDFParser } from '@/types';
 
 export interface UploadedFiles {
   slides: File[];
@@ -11,7 +11,7 @@ export interface UploadedFiles {
 }
 
 interface MultiUploadZoneProps {
-  onStartAnalysis: (files: UploadedFiles, concisenessLevel: ConcisenessLevel) => void;
+  onStartAnalysis: (files: UploadedFiles, concisenessLevel: ConcisenessLevel, pdfParser: PDFParser) => void;
   disabled?: boolean;
 }
 
@@ -179,6 +179,7 @@ export default function MultiUploadZone({
     notes: [],
   });
   const [concisenessLevel, setConcisenessLevel] = useState<ConcisenessLevel>('telegraphic');
+  const [pdfParser, setPdfParser] = useState<PDFParser>('paddle');
 
   const totalFiles = files.slides.length + files.exams.length + files.notes.length;
   const canStart = totalFiles > 0 && !disabled;
@@ -199,7 +200,7 @@ export default function MultiUploadZone({
 
   const handleStart = () => {
     if (canStart) {
-      onStartAnalysis(files, concisenessLevel);
+      onStartAnalysis(files, concisenessLevel, pdfParser);
     }
   };
 
@@ -273,6 +274,39 @@ export default function MultiUploadZone({
           >
             <div className="font-semibold">Telegraphic</div>
             <div className="text-xs mt-0.5">Extreme compression</div>
+          </button>
+        </div>
+      </div>
+
+      {/* PDF Parser */}
+      <div className="mb-6">
+        <label className="block text-sm font-medium mb-2 text-center">
+          PDF Parser
+        </label>
+        <div className="flex gap-4 justify-center">
+          <button
+            onClick={() => setPdfParser('paddle')}
+            disabled={disabled}
+            className={`py-2 px-6 rounded-lg border-2 transition-all ${
+              pdfParser === 'paddle'
+                ? 'border-blue-500 bg-blue-50 text-blue-700'
+                : 'border-gray-300 hover:border-gray-400'
+            } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+          >
+            <div className="font-semibold">Paddle OCR</div>
+            <div className="text-xs mt-0.5">Formula & image extraction</div>
+          </button>
+          <button
+            onClick={() => setPdfParser('pymupdf')}
+            disabled={disabled}
+            className={`py-2 px-6 rounded-lg border-2 transition-all ${
+              pdfParser === 'pymupdf'
+                ? 'border-blue-500 bg-blue-50 text-blue-700'
+                : 'border-gray-300 hover:border-gray-400'
+            } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+          >
+            <div className="font-semibold">PyMuPDF</div>
+            <div className="text-xs mt-0.5">Fast text extraction</div>
           </button>
         </div>
       </div>
